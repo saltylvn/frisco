@@ -1,0 +1,19 @@
+# Decision log
+
+| Date | Decision | Not taken | Why |
+| --- | --- | --- | --- |
+| 2026-12-17 | Python throughout | Java workers | one language keeps the build small |
+| 2026-12-17 | Workflow, not an agent | agent picks steps | fixed steps; agent adds risk without value |
+| 2026-12-17 | RabbitMQ | Redis Streams, Postgres queue, Kafka | a skill this project proves; dead letters and KEDA scaler built in |
+| 2026-12-17 | KEDA ScaledJob | HPA on a Deployment | true scale to 0, one Job per call |
+| 2026-12-17 | Human approval before every CRM write | autonomous writes | trust; the selling point to sales leaders |
+| 2026-12-17 | Stereo recordings for speaker labels | pyannote/WhisperX diarization | no model, no Hugging Face account, less RAM |
+| 2026-12-17 | Shared volume for audio behind a storage interface | MinIO | one less service; MinIO's free edition ships no images since late 2025; interface keeps S3 open |
+| 2026-12-17 | Helm only, add-ons in `deploy/addons/` | Terraform now | lean now; Terraform's Helm provider wraps the same values later |
+| 2026-12-17 | One codebase, two images | one image per service | less code and CI; Whisper kept out of the slim image |
+| 2026-12-17 | Risk rules inside frisco-api | separate CronJob | one less piece |
+| 2026-12-17 | Judge deferred to M4 | judge in v1 | verbatim quote check catches most bad output for free |
+| 2026-12-17 | MacBook (M2) first, Mac Mini later; transcriber Job cap 2 | wait for the Mac Mini | no blocker; same chart runs on both |
+| 2026-12-17 | Fresh scaffold from the Factory starter; earlier local folder moved to `~/Builder/projects/_backups/frisco-2026-12-17` | reuse the TypeScript/Neon stub | design is Python with in-cluster Postgres |
+| 2026-12-17 | Repo stays public | private until M3 | free Actions minutes; no secrets or real audio in the repo |
+| 2026-12-17 | Build through the Factory (guarded) | build by hand | Commander's call; first product ticket through the Factory |
