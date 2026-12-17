@@ -17,3 +17,4 @@
 | 2026-12-17 | Fresh scaffold from the Factory starter; earlier local folder moved to `~/Builder/projects/_backups/frisco-2026-12-17` | reuse the TypeScript/Neon stub | design is Python with in-cluster Postgres |
 | 2026-12-17 | Repo stays public | private until M3 | free Actions minutes; no secrets or real audio in the repo |
 | 2026-12-17 | Build through the Factory (guarded) | build by hand | Commander's call; first product ticket through the Factory |
+| 2026-12-17 | No branch protection on main | PRs required, no force-push | Commander's call; Factory rules still keep agents off main |
