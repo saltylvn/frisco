@@ -62,7 +62,8 @@ Plus the platform: KEDA and Prometheus + Grafana.
 - **Policy:**
   - No CRM write without the deal owner's approval; Frisco checks the clicker owns the deal.
   - Dry-run (proposals only) on by default.
-  - Only the approved diff is written, only to an allow-list of fields.
+  - Only the approved diff is written, only to an allow-list of fields, plus one next-step task per approved call. One call note per call is written automatically (facts, no field changes).
+  - Accuracy rules: every proposed field needs a verified quote; stage comes from the account's pipeline, only moves forward and never to closed; MEDDICC scores only go up from a call; dates only when the call states one (decisions 2026-12-19).
   - Idempotent writes keyed by call id; stale-deal check before every write.
   - The transcript is untrusted text: wrapped as data in the prompt, the model has no tools, output can only be a schema-valid proposal. One golden call tests an injection attempt.
 - **Trace:** every step (run, step, status, duration, tokens, error summary) in Postgres and on the dashboard. Transcript text never goes to logs, only ids.
