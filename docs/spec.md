@@ -1,9 +1,9 @@
 # Frisco: design plan v0.4
 
-Approved by Tyler 2026-12-17 (lean cut). Source: Notion page "Frisco" under BUILDER Master Page. Decisions: `decisions.md`.
+Approved by Tyler 2026-12-17 (lean cut). Milestone order revised 2026-12-19: real HubSpot and Slack (M2) now come before Kubernetes (M3), with an M2.5 Proof pack between them. Source: Notion page "Frisco" under BUILDER Master Page. Decisions: `decisions.md`.
 
 ## Goal
-Ship a working revenue call intelligence pipeline that proves hands-on Docker and Kubernetes skill for GTM engineer, solutions engineer and automation roles at startups and SMBs. The scoring rubric, CRM fields and at-risk rules come from how deals are actually run.
+Ship a working revenue call intelligence pipeline that is Tyler's flagship build for GTM engineer, solutions engineer and automation roles at startups and SMBs. It proves two things: turning a real revenue process into a trusted CRM automation, and running it like production (Docker, Kubernetes, queues, observability). The scoring rubric, CRM fields and at-risk rules come from how deals are actually run.
 
 **Pitch:** drop 20 sales calls in; Kubernetes scales from 0 to N workers; each rep gets a MEDDICC-scored CRM update in Slack to approve; nothing touches HubSpot without a human yes.
 
@@ -100,10 +100,11 @@ Every library goes through the toolbox audit and is version-pinned.
 ## Milestones
 1. **M0 Scaffold.** Done when: repo set up through the Factory; one package with three entrypoints; CI lint + tests green; decision log in the repo.
 2. **M1 Walking skeleton in Docker Compose.** Done when: `docker compose up` then uploading one stereo call gives a transcript, a schema-valid proposal in Postgres and a dry-run Slack message; the verifier rejects an invented quote in a test.
-3. **M2 Kubernetes on the MacBook.** Done when: `make up` on a fresh k3d cluster brings everything up; 10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once.
-4. **M3 HubSpot + Slack for real.** Done when: Approve updates the deal in the test account; Reject writes nothing; an edited deal is re-proposed; an at-risk deal posts to #deal-risk.
-5. **M4 Evals + trace.** Done when: golden set (15+) meets the bars in CI; dashboard shows cost and latency per call; any call traces step by step; judge only if evals call for it.
-6. **M5 Portfolio.** Done when: README with diagram, tool choices and decision log; 3-minute demo video; LinkedIn post drafted. Optional: Terraform wrapper, Mac Mini with a higher Job cap.
+3. **M2 HubSpot + Slack for real, in Docker Compose.** Done when: Approve updates the deal in the test account; Reject writes nothing; an edited deal is re-proposed; an at-risk deal posts to #deal-risk.
+4. **M2.5 Proof pack.** Done when: `frisco report` prints, from Postgres in plain SQL, MEDDICC coverage by deal, deals with no economic buyer past a set stage, deals with no next-step date, and from real runs on the golden calls the minutes from upload to approved update, approve/edit/reject rate, quote verification rate and cost per call; a 2-minute demo video shows one call from upload to the updated HubSpot deal. Numbers are labelled as scripted calls.
+5. **M3 Kubernetes on the MacBook.** Done when: `make up` on a fresh k3d cluster brings everything up; 10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once.
+6. **M4 Evals + trace.** Done when: golden set (15+) meets the bars in CI; dashboard shows cost and latency per call; any call traces step by step; judge only if evals call for it.
+7. **M5 Portfolio.** Done when: README with diagram, tool choices and decision log; demo video updated with the cluster view; LinkedIn post drafted. Optional: Salesforce adapter behind the CRM interface, an outbound webhook for n8n or Zapier on approved updates, Terraform wrapper, Mac Mini with a higher Job cap.
 
 ## Risks
 | Risk | Mitigation | What's left |
