@@ -35,11 +35,11 @@ A wrong CRM field costs more than a missing one, because the forecast trusts it.
 The rep's whole job is one tap. Everything else Frisco writes for them.
 
 - **One message, one tap.** Approve writes everything that is ticked. Each field has a checkbox, so dropping one field needs no modal; Edit is only for changing a value.
-- **Call note on the deal.** On approval, one HubSpot note on the deal timeline: a short summary, the next steps, and the verified quotes per MEDDICC letter. Reps stop writing call notes.
+- **Call note on the deal, automatic.** As soon as a call is scored, one HubSpot note on the deal timeline: a short summary, the next steps, and the verified quotes per MEDDICC letter, and the Slack message says it was added. Reps stop writing call notes. A note records what was said and changes no field, so it needs no tap (decision 2026-12-19).
 - **Next-step task.** On approval, one HubSpot task for the next step, due on the next-step date, assigned to the deal owner.
 - **Nudge, then expire.** No click after 4 hours: one reminder in the same thread. No click after 48 hours: the proposal expires and is marked stale, so an old draft never lands on a deal that moved on.
 
-The note and the task are part of the approved diff: the rep sees both in the Slack message, and each is written once per call (idempotent by call id).
+The next-step task is part of the approved diff; the note is not. Each is written once per call (idempotent by call id), and dry-run skips both.
 
 **M2.5:** SQL files under `src/frisco/report/sql/` and a `frisco report` command that prints pipeline hygiene (MEDDICC coverage by deal, no economic buyer past a set stage, no next-step date) and run metrics (upload to approved update in minutes, approve / edit / reject rate, quote verification rate, tokens and cost per call). Every number comes from rows Frisco already writes.
 
