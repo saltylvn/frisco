@@ -142,6 +142,23 @@ def test_inflated_points_on_a_real_field_are_not_trusted():
     assert out.score == 100 and {c.key for c in out.criteria if c.unverified} == {"us_territory"}
 
 
+def test_real_value_the_rule_does_not_reward_earns_no_points():
+    canada = {**GOOD, "country": "CA"}
+    claimed = rules_account_score(RUBRIC, GOOD).model_copy()
+    claimed = claimed.model_copy(
+        update={
+            "criteria": [
+                c.model_copy(update={"value": "ca"}) if c.key == "us_territory" else c
+                for c in claimed.criteria
+            ]
+        }
+    )
+    out = verify_reasons(claimed, RUBRIC, canada)
+    us = next(c for c in out.criteria if c.key == "us_territory")
+    assert us.points == 0 and us.unverified
+    assert out.score == rules_account_score(RUBRIC, canada).score
+
+
 def test_malformed_rubric_gives_validation_error_not_keyerror(tmp_path):
     bad = tmp_path / "bad.toml"
     bad.write_text('name = "x"\n')

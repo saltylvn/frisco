@@ -188,7 +188,8 @@ def verify_reasons(
     """Return a copy where every criterion that fails the reason check takes the rules result.
 
     Points stand only if the claim cites the criterion's field, the field exists on the record,
-    it holds the claimed value, and the points do not exceed the weight. A failing or missing
+    it holds the claimed value, and the points do not exceed what the rubric gives that value (so a
+    real field whose value the rule does not reward cannot earn points). A failing or missing
     criterion takes the rules result and is marked unverified. A claim of 0 points needs no
     evidence. Total and tier are recomputed; the segment is always the rules segment, so a
     claimed one cannot be invented.
@@ -205,7 +206,7 @@ def verify_reasons(
             and claim.field == rc.field
             and rc.field in enrichment
             and _text(enrichment[rc.field]) == claim.value.casefold()
-            and claim.points <= rc.weight
+            and claim.points <= _rules_points(rc, enrichment)
         )
         if claim is not None and cites_real:
             criteria.append(claim.model_copy(update={"unverified": False}))
