@@ -1,5 +1,5 @@
 # Golden call 1: fictional discovery call. Format: speaker: line (rep = left, prospect = right).
-rep: Hi Dana, thanks for making time. I'm Sam from Brightwave Software.
+rep: Hi Dana, thanks for making time. I'm Sam from Quillmoor Software.
 prospect: Hi Sam. Happy to talk. We're Harborline Logistics, so I have about fifteen minutes.
 rep: Great. What's driving the look at a new forecasting tool?
 prospect: Our forecasts miss by twenty percent every quarter, and that has cost us about two million dollars in overstock this year.
