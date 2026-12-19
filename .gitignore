@@ -11,3 +11,4 @@ __pycache__/
 data/
 *.wav
 *.mp3
+!tests/fixtures/calls/*.wav
