@@ -1,5 +1,7 @@
 """Transcript models, stereo channel merge and the quote verifier. Pure: no I/O."""
 
+import math
+import re
 from collections.abc import Sequence
 from enum import StrEnum
 
@@ -23,6 +25,8 @@ class Segment(BaseModel):
 
     @model_validator(mode="after")
     def _end_not_before_start(self) -> "Segment":
+        if not (math.isfinite(self.start) and math.isfinite(self.end)):
+            raise ValueError("segment times must be finite")
         if self.start < 0 or self.end < self.start:
             raise ValueError("segment needs 0 <= start <= end")
         return self
@@ -56,7 +60,8 @@ def _normalize(text: str) -> str:
 
 
 def verify_quote(quote: str, transcript: Transcript | str) -> bool:
-    """True only if `quote` appears verbatim in the transcript, ignoring case and whitespace runs.
+    """True only if `quote` appears verbatim in the transcript, ignoring case and whitespace runs,
+    and only on whole words ("interested" does not verify inside "uninterested").
 
     A blank quote never verifies.
     """
@@ -64,4 +69,6 @@ def verify_quote(quote: str, transcript: Transcript | str) -> bool:
     if not needle:
         return False
     text = transcript if isinstance(transcript, str) else transcript.text
-    return needle in _normalize(text)
+    # Whole-word match: the quote may not start or end inside a longer word.
+    pattern = rf"(?<!\w){re.escape(needle)}(?!\w)"
+    return re.search(pattern, _normalize(text)) is not None

@@ -59,3 +59,16 @@ def test_inputs_not_mutated():
 def test_segment_rejects_end_before_start():
     with pytest.raises(ValidationError):
         seg(3, 1, "bad")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_segment_rejects_non_finite_times(bad):
+    with pytest.raises(ValidationError):
+        Segment(start=bad, end=1.0, text="x")
+    with pytest.raises(ValidationError):
+        Segment(start=0.0, end=bad, text="x")
+
+
+def test_segment_rejects_negative_start():
+    with pytest.raises(ValidationError):
+        Segment(start=-0.1, end=1.0, text="x")

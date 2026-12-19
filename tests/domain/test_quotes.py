@@ -53,3 +53,19 @@ def test_speaker_labels_are_not_searchable():
 
 def test_accepts_plain_string_transcript():
     assert verify_quote("Hello  World", "hello world")
+
+
+def test_negated_word_does_not_verify():
+    t = make_transcript("We are uninterested in the product.")
+    assert not verify_quote("interested in the product", t)
+
+
+def test_partial_trailing_word_does_not_verify():
+    t = make_transcript("The budgets are approved.")
+    assert not verify_quote("the budget", t)
+
+
+def test_quote_with_punctuation_edges_still_verifies():
+    t = make_transcript("Honestly, we're interested in the product.")
+    assert verify_quote("interested in the product", t)
+    assert verify_quote("we're interested", t)
