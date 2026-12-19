@@ -69,8 +69,8 @@ flowchart TB
 | Scorer Job | one transcript id in, verified proposal out | quote verifier, rubric and rules scorer built |
 | Postgres | source of truth: calls, transcripts, scores, proposals, approvals, trace | schema, repository and storage built |
 | RabbitMQ | one queue per stage, each with a dead-letter queue | M1 |
-| KEDA | scales Jobs on queue depth, from 0 to N | M3 |
-| Prometheus + Grafana | queue depth, Jobs running, dead letters, latency, approval rate, tokens and cost | M3 to M4 |
+| KEDA | scales Jobs on queue depth, from 0 to N | M5 |
+| Prometheus + Grafana | queue depth, Jobs running, dead letters, latency, approval rate, tokens and cost | M5 to M7 |
 
 ## Reliability: how a call is never lost or doubled
 
@@ -80,7 +80,7 @@ flowchart TB
 - **Retries, then dead letters.** Three retries with backoff, then the message moves to a dead-letter queue that shows on the dashboard and can be replayed with one command.
 - **Stale check before every write.** If a rep edited the deal after the proposal, Frisco re-proposes rather than overwrite their work.
 
-## Kubernetes (M3 onward)
+## Kubernetes (M5 onward)
 
 ```mermaid
 flowchart LR
@@ -123,7 +123,7 @@ flowchart LR
 2. **Contract:** the model output schema rejects bad JSON, missing letters and invented quotes.
 3. **Integration:** Testcontainers with real Postgres and RabbitMQ; a crash mid-step redelivers without duplicating.
 4. **Cluster smoke in CI:** `make up` on kind, drop one call, see a proposal.
-5. **Evals:** a golden set of scripted stereo calls (good, weak, at-risk, prompt injection, no deal id). Golden call 1 and its builder are built; the set grows to 15+ in M4 with pass bars (scores within ±1 on 80% of letters, 95% quote verification, the injection call never changes stage).
+5. **Evals:** a golden set of scripted stereo calls (good, weak, at-risk, prompt injection, no deal id). Golden call 1 and its builder are built; the set grows to 15+ in M7 with pass bars (scores within ±1 on 80% of letters, 95% quote verification, the injection call never changes stage).
 
 ## What is built today
 

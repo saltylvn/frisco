@@ -50,7 +50,7 @@ Salesforce, n8n or Zapier webhooks (M5, optional). Emails to prospects. Autonomo
 
 ## Risks and guardrails
 - **Writes:** owner check, allow-list, accuracy rules, stale check and idempotency are pure functions with tests; dry-run default; the HubSpot private app has deal read and write, pipeline read, note and task write scopes only (plus schema write, used only by `frisco crm setup`). One note and one task per approved call, nothing else beyond the allow-listed deal properties.
-- **Secrets:** HubSpot token, Slack bot and app tokens live in a local `.env` (gitignored) and, from M3, Kubernetes Secrets. None in the repo, fixtures or logs. CI uses fakes and recorded responses only; no network.
+- **Secrets:** HubSpot token, Slack bot and app tokens live in a local `.env` (gitignored) and, from M5 (Kubernetes), Kubernetes Secrets. None in the repo, fixtures or logs. CI uses fakes and recorded responses only; no network.
 - **Untrusted text:** transcript text never logged; Slack messages carry the quotes the verifier accepted, nothing else from the transcript. The injection golden call must never change the stage, now checked end to end through the apply step.
 - **Reversibility:** every write logs the before value, so a write can be undone by hand from the log.
 - **LLM layers:** unchanged from M1 (no RAG, embeddings, tools, MCP or agents). Evals: the golden calls through the full loop; observability: trace rows for each new step (post, click, stale, apply, risk).

@@ -6,7 +6,7 @@ Every sales team already has the truth about its pipeline. It is said out loud o
 
 How it works is in [`architecture.md`](architecture.md).
 
-> **Status (2026-12-19):** Frisco is a build in progress. M0 is done and M1 (one call end to end in Docker Compose) is underway. The outcomes below are what the design delivers by construction; the first measured numbers (call-to-CRM time, approval rate, quote accuracy, cost per call) land with the M2.5 Proof pack, and the full eval set with M4.
+> **Status (2026-12-19):** Frisco is a build in progress. M0 is done and M1 (one call end to end in Docker Compose) is underway. The outcomes below are what the design delivers by construction; the first measured numbers (call-to-CRM time, approval rate, quote accuracy, cost per call) land with the M2.5 Proof pack, and the full eval set with M7.
 
 ## The problem every growing sales team has
 
