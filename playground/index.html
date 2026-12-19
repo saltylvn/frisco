@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frisco Playground</title>
+<meta name="description" content="A sandbox for trying Frisco's call-scoring pipeline on scripted calls and logging product ideas.">
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#799FF0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frisco">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="dot"></span>
+    <div>
+      <h1>Frisco Playground</h1>
+      <p class="sub">Try the pipeline on scripted calls, change the rules, and log what you'd improve.</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="lab" aria-selected="true">Pipeline lab</button>
+    <button role="tab" class="tab" data-tab="notes" aria-selected="false">Ideas &amp; insights <span id="noteCount" class="pill">0</span></button>
+    <button role="tab" class="tab" data-tab="about" aria-selected="false">About</button>
+  </nav>
+</header>
+
+<div class="notice">Simulation. The real pipeline (Whisper, model scoring, HubSpot, Slack) isn't wired in yet: this page runs Frisco's rules in your browser on fictional, scripted calls. Nothing leaves this page.</div>
+
+<main>
+<!-- ============ LAB ============ -->
+<section id="tab-lab" class="tabpanel">
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>1 · Call</h2>
+          <select id="sample" aria-label="Sample call"></select>
+        </div>
+        <label class="lbl" for="dealId">HubSpot deal id</label>
+        <input id="dealId" type="text" placeholder="e.g. HS-20417">
+        <label class="lbl" for="transcript">Transcript <span class="muted">(one line per turn: <code>[mm:ss] REP:</code> or <code>[mm:ss] PROSPECT:</code>)</span></label>
+        <textarea id="transcript" rows="16" spellcheck="false"></textarea>
+        <p class="hint">Edit freely. Real calls arrive as stereo audio; left channel is the rep, right is the prospect, merged by timestamp.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>2 · Deal in HubSpot now</h2></div>
+        <div class="row2">
+          <div><label class="lbl" for="curStage">Stage</label><select id="curStage"></select></div>
+          <div><label class="lbl" for="prevScore">Last call's score (0–21)</label><input id="prevScore" type="number" min="0" max="21" value="9"></div>
+        </div>
+        <label class="lbl" for="curNext">Next step</label>
+        <input id="curNext" type="text" value="">
+        <label class="lbl" for="curNextDate">Next step date</label>
+        <input id="curNextDate" type="date">
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>3 · Knobs</h2></div>
+        <label class="tog"><input type="checkbox" id="optHallucinate" checked> Model invents one quote <span class="muted">(watch the verifier drop it)</span></label>
+        <label class="tog"><input type="checkbox" id="optDryRun" checked> Dry-run <span class="muted">(proposals only; spec default)</span></label>
+        <label class="tog"><input type="checkbox" id="optStale"> Rep edits the deal after the proposal <span class="muted">(stale check)</span></label>
+        <label class="tog"><input type="checkbox" id="optNotOwner"> Someone other than the deal owner clicks Approve</label>
+        <label class="lbl" for="ebStage">Risk rule: flag "no economic buyer" from stage</label>
+        <select id="ebStage"></select>
+        <label class="lbl" for="dropBy">Risk rule: flag "score dropped" when it falls by at least</label>
+        <input id="dropBy" type="number" min="1" max="21" value="3">
+        <button id="run" class="btn primary wide">Run pipeline</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: outputs -->
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>Run</h2><span id="runMeta" class="muted"></span></div>
+        <ol id="steps" class="steps"></ol>
+      </div>
+
+      <div id="injBox" class="card warn hidden"></div>
+
+      <div class="card">
+        <div class="card-h"><h2>MEDDICC score</h2><span id="total" class="score-total"></span></div>
+        <div id="scores" class="scores"><p class="muted">Run the pipeline to see scores.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Slack proposal</h2><span class="muted">to the deal owner</span></div>
+        <div id="proposal"><p class="muted">No proposal yet.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>#deal-risk</h2></div>
+        <div id="risks"><p class="muted">Flags appear after approval.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Write log</h2></div>
+        <pre id="log" class="log">(empty)</pre>
+      </div>
+    </div>
+  </div>
+
+  <button id="fabNote" class="fab" title="Log an idea about this run">+ Idea</button>
+</section>
+
+<!-- ============ NOTES ============ -->
+<section id="tab-notes" class="tabpanel hidden">
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>Log an idea or insight</h2></div>
+        <form id="noteForm">
+          <div class="row2">
+            <div><label class="lbl" for="nType">Type</label>
+              <select id="nType">
+                <option>Enhancement</option><option>Insight</option><option>Bug</option><option>Question</option>
+              </select></div>
+            <div><label class="lbl" for="nArea">Area</label>
+              <select id="nArea">
+                <option>Intake</option><option>Transcribe</option><option>Score</option><option>Verify</option>
+                <option>Propose (Slack)</option><option>Apply (HubSpot)</option><option>Risk flags</option>
+                <option>Ops (K8s, queues)</option><option>Pitch / positioning</option><option>Playground</option>
+              </select></div>
+          </div>
+          <label class="lbl" for="nTitle">Title</label>
+          <input id="nTitle" type="text" required placeholder="Short, like a ticket title">
+          <label class="lbl" for="nBody">Details</label>
+          <textarea id="nBody" rows="5" placeholder="What did you see, why does it matter, what would you change?"></textarea>
+          <div class="row2">
+            <div><label class="lbl" for="nPri">Priority</label>
+              <select id="nPri"><option>Now</option><option selected>Next</option><option>Later</option></select></div>
+            <div><label class="lbl">&nbsp;</label>
+              <label class="tog"><input type="checkbox" id="nAttach" checked> Attach the last run</label></div>
+          </div>
+          <button class="btn primary wide" type="submit">Save</button>
+        </form>
+        <p class="hint">Saved in this browser only (localStorage). Export to keep or share them.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>Notebook</h2>
+          <div class="btns">
+            <select id="fType" aria-label="Filter by type"><option value="">All types</option><option>Enhancement</option><option>Insight</option><option>Bug</option><option>Question</option></select>
+            <button id="exportMd" class="btn">Export .md</button>
+            <button id="exportJson" class="btn">Export .json</button>
+            <label class="btn file">Import<input id="importJson" type="file" accept="application/json" hidden></label>
+          </div>
+        </div>
+        <div id="notes"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section id="tab-about" class="tabpanel hidden">
+  <div class="card prose">
+    <h2>What this is</h2>
+    <p>A sandbox for Frisco, the call-intelligence pipeline: stereo sales call → transcript → MEDDICC score → a proposed HubSpot update the deal owner approves in Slack. Use it to poke at the rules, find the edge cases, and write down what the product should do better.</p>
+    <h3>What runs here</h3>
+    <ul>
+      <li><b>Intake</b> rejects a call with no deal id.</li>
+      <li><b>Score</b> uses a keyword rubric standing in for the model. Per letter: evidence quote, score 0–3, gap.</li>
+      <li><b>Verify</b> checks every quote appears verbatim in the transcript (case and whitespace tolerant). A quote that fails is dropped and the letter is marked <i>needs review</i>.</li>
+      <li><b>Propose</b> builds a diff of allow-listed fields only: stage, next step, next step date, MEDDICC notes.</li>
+      <li><b>Apply</b> needs the deal owner's Approve, re-reads the deal first, and re-proposes if it changed. Dry-run is on by default.</li>
+      <li><b>Flag</b> runs the at-risk rules after approval.</li>
+      <li>The transcript is treated as untrusted data. Lines that try to give instructions are shown, never followed.</li>
+    </ul>
+    <p id="install"><b>Install it.</b> iPhone: open in Safari, tap Share, then <i>Add to Home Screen</i>. MacBook: in Safari choose File › <i>Add to Dock</i>; in Chrome use the install icon in the address bar. It works offline once opened.</p>
+    <h3>What doesn't run here</h3>
+    <p>No audio, Whisper, model, HubSpot or Slack calls. Once M1 runs, this page can load real pipeline output instead of the simulation. All calls and companies here are fictional.</p>
+  </div>
+</section>
+</main>
+
+<dialog id="quickNote">
+  <form method="dialog" id="quickForm">
+    <h2>Log an idea about this run</h2>
+    <label class="lbl" for="qTitle">Title</label>
+    <input id="qTitle" type="text" required>
+    <label class="lbl" for="qBody">Details</label>
+    <textarea id="qBody" rows="4"></textarea>
+    <div class="row2">
+      <div><label class="lbl" for="qType">Type</label><select id="qType"><option>Enhancement</option><option>Insight</option><option>Bug</option><option>Question</option></select></div>
+      <div><label class="lbl" for="qArea">Area</label><select id="qArea"></select></div>
+    </div>
+    <div class="btns end">
+      <button value="cancel" class="btn" formnovalidate>Cancel</button>
+      <button value="save" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="foot">Frisco · playground · fictional data only · <a href="https://github.com/saltylvn/frisco">source</a> · <a href="#about" id="installLink">add to home screen</a></footer>
+<script src="samples.js"></script>
+<script src="domain.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
