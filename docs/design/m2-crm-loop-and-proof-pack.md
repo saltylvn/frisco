@@ -40,7 +40,7 @@ Salesforce, n8n or Zapier webhooks (M5, optional). Emails to prospects. Autonomo
 3. GH-267: Pure domain: at-risk rules · agent-ok
 4. GH-268: HubSpot adapter behind `CrmPort`, fake, and `frisco crm setup` · agent-ok · blocked by GH-265, GH-266
 5. GH-269: Slack approval app behind `ChatPort`: post, Approve / Edit / Reject, owner check · agent-ok · blocked by GH-265, GH-266
-6. GH-270: Apply stage: approvals and CRM write log tables, stale re-propose, risk flags · agent-ok · blocked by GH-267, GH-268, GH-269GH-255
+6. GH-270: Apply stage: approvals and CRM write log tables, stale re-propose, risk flags · agent-ok · blocked by GH-267, GH-268, GH-269, GH-255
 7. GH-271: M2 end-to-end: fakes in CI, `make e2e-live` against the test accounts by hand · agent-ok · blocked by GH-270
 8. GH-272: `frisco report`: pipeline hygiene and run metrics in SQL · agent-ok · blocked by GH-270
 9. GH-273: Record the 2-minute demo video and put measured numbers in the README · human · blocked by GH-271, GH-272
