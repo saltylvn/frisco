@@ -33,11 +33,11 @@ body{background:var(--blue);color:var(--wine);font-family:Archivo,sans-serif}
 .social .kicker{font-size:25px}
 .social .body{flex:1;display:grid;grid-template-columns:740px 1fr;grid-template-rows:minmax(0,1fr);gap:22px;margin:20px 0 22px;min-height:0}
 .social .panel{display:grid;place-items:center}
-.social .cards{grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
-.social .card{padding:10px 16px;justify-content:center;min-height:0}
-.social .card h3{font-size:18.5px}
-.social .card h3 b{width:26px;height:26px;font-size:14px}
-.social .card p{font-size:14px;line-height:1.3;margin-top:4px}
+.social .cards{grid-template-rows:repeat(3,minmax(0,1fr));gap:14px;min-height:0}
+.social .card{padding:14px 20px;justify-content:center;min-height:0}
+.social .card h3{font-size:21px}
+.social .card h3 b{width:28px;height:28px;font-size:15px}
+.social .card p{font-size:16px;line-height:1.32;margin-top:6px}
 .social .pills b{font-size:15px;padding:3px 11px}
 .social .ms{font-size:14px}
 .social .ms span{padding:3px 10px}
@@ -93,7 +93,7 @@ function diagram(){
   o.push(`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${C.soft}"/></marker></defs>`);
   // cluster
   o.push(`<rect x="152" y="34" width="576" height="346" rx="16" fill="none" stroke="${C.mint}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>`);
-  o.push(`<text x="166" y="24" font-size="12.5" font-weight="800" letter-spacing="1.4" fill="${C.mint}">KUBERNETES · ONE HELM CHART · K3D LOCAL, KIND IN CI</text>`);
+  o.push(`<text x="166" y="24" font-size="12.5" font-weight="800" letter-spacing="1.4" fill="${C.mint}">${V==='social'?'KUBERNETES · HELM':'KUBERNETES · ONE HELM CHART · K3D LOCAL, KIND IN CI'}</text>`);
   o.push(`<text x="12" y="24" font-size="12.5" font-weight="800" letter-spacing="1.4" fill="${C.blue}">OUTSIDE</text>`);
   // externals
   box(12,52,122,70,'Stereo call','L rep · R buyer','ext');
@@ -119,13 +119,14 @@ function diagram(){
   ar('M192 122V199H136','',0,0);
   ar('M214 122V309H136','',0,0);
   // observability strip
-  o.push(`<rect x="172" y="348" width="540" height="22" rx="11" fill="rgba(255,255,255,.08)"/><text x="442" y="363" text-anchor="middle" font-size="12" font-weight="700" fill="${C.soft}">Prometheus + Grafana: queue depth · Jobs running · dead letters · latency · cost</text>`);
+  o.push(`<rect x="172" y="348" width="540" height="22" rx="11" fill="rgba(255,255,255,.08)"/><text x="442" y="363" text-anchor="middle" font-size="12" font-weight="700" fill="${C.soft}">${V==='social'?'Prometheus + Grafana':'Prometheus + Grafana: queue depth · Jobs running · dead letters · latency · cost'}</text>`);
   // dlq tags
-  o.push(`<text x="406" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="${C.gold}">RabbitMQ · 3 retries → DLQ</text>`);
-  o.push(`<text x="676" y="182" text-anchor="start" font-size="11" font-weight="700" fill="${C.gold}">→ DLQ</text>`);
+  const S=V==='social';
+  o.push(`<text x="406" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="${C.gold}">${S?'RabbitMQ':'RabbitMQ · 3 retries → DLQ'}</text>`);
+  if(!S) o.push(`<text x="676" y="182" text-anchor="start" font-size="11" font-weight="700" fill="${C.gold}">→ DLQ</text>`);
   return o.join('');
 }
-const svg=(w,h,vb='0 0 740 392')=>`<svg width="${w}" height="${h}" viewBox="${vb}" font-family="Archivo,sans-serif">${diagram()}</svg>`;
+const svg=(w,h,vb='0 0 740 392')=>`<svg data-v width="${w}" height="${h}" viewBox="${vb}" font-family="Archivo,sans-serif">${diagram()}</svg>`;
 
 const CARDS={
  ids:['Ids on the queue, ack after commit','RabbitMQ, one queue per stage. Every stage is idempotent, so a killed Job reruns without a duplicate.'],
@@ -135,8 +136,8 @@ const CARDS={
  wf:['A workflow, not an agent','Fixed steps run by code. The model only scores and drafts next steps. It has no tools, and the transcript goes in as data.'],
  imgs:['One codebase, two images','Python 3.12, uv-pinned. A slim frisco image runs the api and scorer; frisco-transcriber adds Whisper. Stereo channels replace diarization.'],
 };
-const SHORT={ids:'One queue per stage, dead letters after 3 retries. Every stage is idempotent: a killed Job reruns once.',zero:'KEDA ScaledJob: one Job per call on queue depth. 0 when idle, capped at 2 on the M2 MacBook.',proof:'Quotes checked verbatim. Owner approves, stale check, then allow-listed fields only.',pure:'Rubric, verifier and stereo merge are pure functions. I/O stays in thin adapters.'};
-const card=(k,i)=>`<div class="card"><h3><b>${i}</b>${CARDS[k][0]}</h3><p>${V==='social'?SHORT[k]:CARDS[k][1]}</p></div>`;
+const SHORT={ids:'Only ids go on the queue. Every stage is idempotent, so a killed Job reruns once.',zero:'KEDA runs one Job per call on queue depth, and zero when idle.',proof:'Every quote is checked verbatim, and nothing is written until the owner approves.'};
+const card=(k,i)=>`<div class="card"><h3><b>${i}</b>${V==='social'&&k==='ids'?'Ack after commit':CARDS[k][0]}</h3><p>${V==='social'?SHORT[k]:CARDS[k][1]}</p></div>`;
 const pills=a=>`<div class="pills">${a.map(x=>`<b>${x}</b>`).join('')}</div>`;
 const ms=`<div class="ms"><span class="done">M0 scaffold + CI ✓</span><span class="now">M1 Compose skeleton</span><span class="plan">M2 k3d + KEDA</span><span class="plan">M3 live CRM</span><span class="plan">M4 evals</span></div>`;
 
@@ -145,8 +146,8 @@ const R=document.getElementById('root');
 if(V==='social'){
  R.innerHTML=`<div class="head"><div class="wm"><i></i>Frisco</div><div class="kicker">Sales call in, MEDDICC-scored CRM update out, approved in Slack</div></div>
  <div class="body"><div class="panel">${svg(740,404,'0 -6 740 400')}</div>
- <div class="cards">${['ids','zero','proof','pure'].map((k,i)=>card(k,i+1)).join('')}</div></div>
- <div class="foot">${pills(['Python','RabbitMQ','KEDA','Kubernetes','Helm','Whisper'])}${ms.replace('<span class="plan">M4 evals</span>','')}</div>`;
+ <div class="cards">${['ids','zero','proof'].map((k,i)=>card(k,i+1)).join('')}</div></div>
+ <div class="foot">${pills(['Python','RabbitMQ','KEDA','Kubernetes','Helm','Whisper'])}<div class="ms"><span class="done">M0 ✓</span><span class="now">M1 in progress</span><span class="plan">M2–M5 planned</span></div></div>`;
 }else{
  R.innerHTML=`<div class="wm"><i></i>Frisco</div>
  <h1>Sales call in. <span>CRM update</span> the rep approves.</h1>
