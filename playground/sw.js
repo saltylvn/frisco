@@ -1,5 +1,5 @@
 // Offline cache for the playground. Bump VERSION when any file changes.
-const VERSION = "frisco-playground-v1";
+const VERSION = "frisco-playground-v2";
 const FILES = ["./", "index.html", "styles.css", "samples.js", "domain.js", "app.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/favicon-64.png"];
 

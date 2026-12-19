@@ -134,3 +134,7 @@ dialog h2 { margin: 0 0 4px; color: var(--burg); font-size: 1.1rem; }
 .prose { max-width: 760px; }
 .prose h2, .prose h3 { color: var(--burg); }
 .foot { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 0 30px; }
+
+.cov { margin: 0; }
+.cov dt { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+.cov dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 700; color: var(--burg); }

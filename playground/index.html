@@ -26,6 +26,7 @@
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" class="tab active" data-tab="lab" aria-selected="true">Pipeline lab</button>
+    <button role="tab" class="tab" data-tab="coverage" aria-selected="false">Coverage calculator</button>
     <button role="tab" class="tab" data-tab="notes" aria-selected="false">Ideas &amp; insights <span id="noteCount" class="pill">0</span></button>
     <button role="tab" class="tab" data-tab="about" aria-selected="false">About</button>
   </nav>
@@ -108,6 +109,47 @@
   </div>
 
   <button id="fabNote" class="fab" title="Log an idea about this run">+ Idea</button>
+</section>
+
+<!-- ============ COVERAGE ============ -->
+<section id="tab-coverage" class="tabpanel hidden">
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>Pipeline coverage calculator</h2></div>
+        <form id="covForm" novalidate>
+          <label class="lbl" for="covQuota">Quota to cover (dollars)</label>
+          <input id="covQuota" type="number" inputmode="decimal" min="0" step="any" placeholder="500000">
+          <label class="lbl" for="covDeal">Average deal size (dollars)</label>
+          <input id="covDeal" type="number" inputmode="decimal" min="0" step="any" placeholder="25000">
+          <div class="row2">
+            <div><label class="lbl" for="covWin">Win rate (%)</label>
+              <input id="covWin" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="25"></div>
+            <div><label class="lbl" for="covCycle">Sales cycle (days)</label>
+              <input id="covCycle" type="number" inputmode="numeric" min="0" step="1" placeholder="45"></div>
+          </div>
+          <label class="lbl" for="covWeeks">Weeks left in the quarter</label>
+          <input id="covWeeks" type="number" inputmode="decimal" min="0" step="any" placeholder="10">
+        </form>
+        <p class="hint">Runs in your browser. Nothing is sent or saved.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><h2>Result</h2></div>
+        <div id="covOut" aria-live="polite"><p class="muted">Fill in the inputs to see the result.</p></div>
+      </div>
+      <div class="card prose">
+        <h3>How it is worked out</h3>
+        <ul>
+          <li><b>Pipeline needed</b> = quota divided by win rate. At 25%, you need 4 times the quota in open pipeline.</li>
+          <li><b>Deals needed</b> = pipeline needed divided by average deal size, rounded up.</li>
+          <li><b>Weekly pipeline to create</b> = pipeline needed divided by weeks left.</li>
+          <li><b>Cycle check</b>: if the sales cycle is longer than the weeks left (in days), new pipeline is unlikely to close this quarter.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
 </section>
 
 <!-- ============ NOTES ============ -->
