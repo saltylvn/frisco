@@ -23,7 +23,9 @@ LETTER_KEYS = (
 )
 
 # The only HubSpot deal fields Frisco may ever propose to change.
-ALLOWED_DEAL_FIELDS = ("dealstage", "next_step")
+MEDDICC_FIELD_PREFIX = "frisco_meddicc_"
+MEDDICC_FIELDS = tuple(f"{MEDDICC_FIELD_PREFIX}{k}" for k in LETTER_KEYS)
+ALLOWED_DEAL_FIELDS = ("dealstage", "next_step", "closedate", "next_step_date", *MEDDICC_FIELDS)
 
 
 class RubricLetter(BaseModel):
@@ -59,6 +61,11 @@ class CallScore(BaseModel):
     letters: dict[str, LetterScore]
     next_steps: list[str] = Field(default_factory=list)
     suggested_stage: str = ""
+    # Dates the call states outright, as ISO yyyy-mm-dd; blank when the call gave none.
+    next_step_date: str = ""
+    close_date: str = ""
+    # Verbatim quote backing each non-MEDDICC field (dealstage, next_step, ...); verified later.
+    field_quotes: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("letters")
     @classmethod
@@ -124,7 +131,14 @@ def proposal_diff(current_deal_fields: Mapping[str, str], score: CallScore) -> d
     proposed = {
         "dealstage": score.suggested_stage,
         "next_step": score.next_steps[0] if score.next_steps else "",
+        "closedate": score.close_date,
+        "next_step_date": score.next_step_date,
     }
+    for key in LETTER_KEYS:
+        value = str(score.letters[key].score)
+        if value == "0" and not current_deal_fields.get(f"{MEDDICC_FIELD_PREFIX}{key}"):
+            continue  # a letter not discussed and never set: nothing to propose
+        proposed[f"{MEDDICC_FIELD_PREFIX}{key}"] = value
     return {
         field: value
         for field, value in proposed.items()
