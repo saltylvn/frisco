@@ -1,0 +1,21 @@
+# Golden call 1: fictional discovery call. Format: speaker: line (rep = left, prospect = right).
+rep: Hi Dana, thanks for making time. I'm Sam from Brightwave Software.
+prospect: Hi Sam. Happy to talk. We're Harborline Logistics, so I have about fifteen minutes.
+rep: Great. What's driving the look at a new forecasting tool?
+prospect: Our forecasts miss by twenty percent every quarter, and that has cost us about two million dollars in overstock this year.
+rep: That's a big number. How will your team measure success if you fix it?
+prospect: We need forecast error under eight percent by the end of the third quarter.
+rep: Who signs off on a purchase like this?
+prospect: Our CFO, Marcus Webb, owns the budget. I'm the day to day lead, and I'd champion it to him.
+rep: Does Marcus have a budget set aside already?
+prospect: Yes, we reserved one hundred fifty thousand dollars for this fiscal year.
+rep: And how does the evaluation work after today?
+prospect: I run a two week pilot with my planners, then Marcus and legal review the contract.
+rep: Any concerns on timing?
+prospect: We must be live before the November peak season, so we have to decide by the end of August.
+rep: Are other vendors in the mix?
+prospect: We're also looking at Northgate Analytics, but their reporting is clumsy for our planners.
+rep: Understood. I'll send a pilot plan tomorrow.
+prospect: Perfect. Please include a security questionnaire for Marcus.
+rep: Will do. Thanks again, Dana.
+prospect: Thank you, Sam. Talk soon.
