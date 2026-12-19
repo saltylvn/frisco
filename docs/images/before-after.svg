@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" font-family="Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1280" height="560" rx="24" fill="#799FF0"/>
+<defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5B0E31"/></marker></defs>
+<text x="48" y="78" font-size="40" font-weight="800" fill="#5B0E31">What changes for a sales team</text>
+<text x="48" y="114" font-size="20" fill="#5B0E31">From CRM updates that happen late or never, to deal data that is current, consistent and backed by evidence.</text>
+<rect x="48" y="150" width="578" height="370" rx="18" fill="#F5F8FF"/>
+<text x="80" y="200" font-size="16" font-weight="800" letter-spacing="2" fill="#5B0E31">WITHOUT FRISCO</text>
+<circle cx="94" cy="251" r="15" fill="#5B0E31" opacity="0.15"/>
+<text x="94" y="257" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✕</text>
+<text x="124" y="258" font-size="20" font-weight="500" fill="#5B0E31">CRM updated days later, from memory</text>
+<circle cx="94" cy="309" r="15" fill="#5B0E31" opacity="0.15"/>
+<text x="94" y="315" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✕</text>
+<text x="124" y="316" font-size="20" font-weight="500" fill="#5B0E31">MEDDICC lives in reps' heads</text>
+<circle cx="94" cy="367" r="15" fill="#5B0E31" opacity="0.15"/>
+<text x="94" y="373" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✕</text>
+<text x="124" y="374" font-size="20" font-weight="500" fill="#5B0E31">Managers find slipping deals after they slip</text>
+<circle cx="94" cy="425" r="15" fill="#5B0E31" opacity="0.15"/>
+<text x="94" y="431" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✕</text>
+<text x="124" y="432" font-size="20" font-weight="500" fill="#5B0E31">Coaching runs on gut feel</text>
+<circle cx="94" cy="483" r="15" fill="#5B0E31" opacity="0.15"/>
+<text x="94" y="489" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✕</text>
+<text x="124" y="490" font-size="20" font-weight="500" fill="#5B0E31">Call intelligence priced for enterprises</text>
+<rect x="654" y="150" width="578" height="370" rx="18" fill="#5B0E31"/>
+<text x="686" y="200" font-size="16" font-weight="800" letter-spacing="2" fill="#A4F1CE">WITH FRISCO</text>
+<circle cx="700" cy="251" r="15" fill="#A4F1CE" opacity="1"/>
+<text x="700" y="257" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✓</text>
+<text x="730" y="258" font-size="20" font-weight="700" fill="#A4F1CE">Update drafted minutes after the call</text>
+<circle cx="700" cy="309" r="15" fill="#A4F1CE" opacity="1"/>
+<text x="700" y="315" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✓</text>
+<text x="730" y="316" font-size="20" font-weight="700" fill="#A4F1CE">Every letter scored, with the quote behind it</text>
+<circle cx="700" cy="367" r="15" fill="#A4F1CE" opacity="1"/>
+<text x="700" y="373" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✓</text>
+<text x="730" y="374" font-size="20" font-weight="700" fill="#A4F1CE">At-risk deals flagged in #deal-risk early</text>
+<circle cx="700" cy="425" r="15" fill="#A4F1CE" opacity="1"/>
+<text x="700" y="431" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✓</text>
+<text x="730" y="432" font-size="20" font-weight="700" fill="#A4F1CE">Coaching starts from evidence</text>
+<circle cx="700" cy="483" r="15" fill="#A4F1CE" opacity="1"/>
+<text x="700" y="489" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">✓</text>
+<text x="730" y="490" font-size="20" font-weight="700" fill="#A4F1CE">Runs on a laptop; $0 target per call</text>
+</svg>

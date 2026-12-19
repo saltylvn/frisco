@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="580" viewBox="0 0 1280 580" font-family="Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1280" height="580" rx="24" fill="#799FF0"/>
+<defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5B0E31"/></marker></defs>
+<text x="48" y="78" font-size="40" font-weight="800" fill="#5B0E31">One sales call in. One approved CRM update out.</text>
+<text x="48" y="114" font-size="20" fill="#5B0E31">Minutes after the call, with the evidence attached, and nothing written to HubSpot without a human yes.</text>
+<rect x="48" y="170" width="177" height="180" rx="16" fill="#F5F8FF"/>
+<circle cx="80" cy="206" r="17" fill="#5B0E31"/>
+<text x="80" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">1</text>
+<text x="64" y="264" font-size="22" font-weight="800" fill="#5B0E31">Call lands</text>
+<text x="64" y="296" font-size="15" fill="#5B0E31">stereo audio +</text>
+<text x="64" y="318" font-size="15" fill="#5B0E31">HubSpot deal id</text>
+<line x1="228" y1="260.0" x2="244" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="249" y="170" width="177" height="180" rx="16" fill="#F5F8FF"/>
+<circle cx="281" cy="206" r="17" fill="#5B0E31"/>
+<text x="281" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">2</text>
+<text x="265" y="264" font-size="22" font-weight="800" fill="#5B0E31">Transcribe</text>
+<text x="265" y="296" font-size="15" fill="#5B0E31">Whisper per channel:</text>
+<text x="265" y="318" font-size="15" fill="#5B0E31">rep vs prospect</text>
+<line x1="430" y1="260.0" x2="446" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="451" y="170" width="177" height="180" rx="16" fill="#A4F1CE"/>
+<circle cx="483" cy="206" r="17" fill="#5B0E31"/>
+<text x="483" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">3</text>
+<text x="467" y="264" font-size="22" font-weight="800" fill="#5B0E31">Score</text>
+<text x="467" y="296" font-size="15" fill="#5B0E31">MEDDICC per letter:</text>
+<text x="467" y="318" font-size="15" fill="#5B0E31">quote, 0–3, gap</text>
+<line x1="631" y1="260.0" x2="647" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="652" y="170" width="177" height="180" rx="16" fill="#A4F1CE"/>
+<circle cx="684" cy="206" r="17" fill="#5B0E31"/>
+<text x="684" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">4</text>
+<text x="668" y="264" font-size="22" font-weight="800" fill="#5B0E31">Verify</text>
+<text x="668" y="296" font-size="15" fill="#5B0E31">every quote checked</text>
+<text x="668" y="318" font-size="15" fill="#5B0E31">word for word</text>
+<line x1="832" y1="260.0" x2="848" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="853" y="170" width="177" height="180" rx="16" fill="#5B0E31"/>
+<circle cx="885" cy="206" r="17" fill="#A4F1CE"/>
+<text x="885" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">5</text>
+<text x="869" y="264" font-size="22" font-weight="800" fill="#A4F1CE">Rep approves</text>
+<text x="869" y="296" font-size="15" fill="#A4F1CE">Approve, Edit, Reject</text>
+<text x="869" y="318" font-size="15" fill="#A4F1CE">right in Slack</text>
+<line x1="1034" y1="260.0" x2="1050" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="1055" y="170" width="177" height="180" rx="16" fill="#F5F8FF"/>
+<circle cx="1087" cy="206" r="17" fill="#5B0E31"/>
+<text x="1087" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">6</text>
+<text x="1071" y="264" font-size="22" font-weight="800" fill="#5B0E31">CRM updated</text>
+<text x="1071" y="296" font-size="15" fill="#5B0E31">approved fields only,</text>
+<text x="1071" y="318" font-size="15" fill="#5B0E31">stale-checked, logged</text>
+<text x="451" y="156" font-size="14" font-weight="800" fill="#5B0E31" letter-spacing="1.5">MODEL SCORES · CODE CHECKS</text>
+<text x="853" y="156" font-size="14" font-weight="800" fill="#5B0E31" letter-spacing="1.5">THE HUMAN YES</text>
+<rect x="48" y="384" width="1184" height="148" rx="16" fill="#5B0E31"/>
+<text x="76" y="424" font-size="20" font-weight="800" fill="#A4F1CE">Built like production, from day one</text>
+<rect x="76" y="442" width="332" height="32" rx="16" fill="#A4F1CE"/>
+<text x="91" y="463" font-size="15" font-weight="600" fill="#5B0E31">RabbitMQ: ids only, ack after commit</text>
+<rect x="420" y="442" width="240" height="32" rx="16" fill="#A4F1CE"/>
+<text x="435" y="463" font-size="15" font-weight="600" fill="#5B0E31">KEDA: workers scale 0 → N</text>
+<rect x="672" y="442" width="214" height="32" rx="16" fill="#A4F1CE"/>
+<text x="687" y="463" font-size="15" font-weight="600" fill="#5B0E31">Retries + dead letters</text>
+<rect x="898" y="442" width="198" height="32" rx="16" fill="#A4F1CE"/>
+<text x="913" y="463" font-size="15" font-weight="600" fill="#5B0E31">Prometheus + Grafana</text>
+<rect x="76" y="484" width="181" height="32" rx="16" fill="#F5F8FF"/>
+<text x="91" y="505" font-size="15" font-weight="600" fill="#5B0E31">Dry-run by default</text>
+<rect x="269" y="484" width="256" height="32" rx="16" fill="#F5F8FF"/>
+<text x="284" y="505" font-size="15" font-weight="600" fill="#5B0E31">Transcript = untrusted data</text>
+<rect x="537" y="484" width="214" height="32" rx="16" fill="#F5F8FF"/>
+<text x="552" y="505" font-size="15" font-weight="600" fill="#5B0E31">Golden-set evals in CI</text>
+<rect x="763" y="484" width="198" height="32" rx="16" fill="#F5F8FF"/>
+<text x="778" y="505" font-size="15" font-weight="600" fill="#5B0E31">Helm on k3d and kind</text>
+<rect x="973" y="484" width="181" height="32" rx="16" fill="#F5F8FF"/>
+<text x="988" y="505" font-size="15" font-weight="600" fill="#5B0E31">$0 target per call</text>
+</svg>
