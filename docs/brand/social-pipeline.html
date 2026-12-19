@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=block" rel="stylesheet">
+<style>
+:root{--blue:#799FF0;--wine:#5B0E31;--mint:#A4F1CE;--paper:#F5F8FF}
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:640px;overflow:hidden}
+body{background:var(--blue);color:var(--wine);font-family:Archivo,sans-serif;padding:40px 48px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.wm{font-size:30px;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.wm i{width:12px;height:12px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px var(--wine)}
+.status{display:flex;gap:8px;font-size:14px;font-weight:800}
+.status span{border:2px solid var(--wine);border-radius:999px;padding:4px 12px}
+.status .done{background:var(--wine);color:var(--mint)}
+.status .now{background:var(--mint)}
+h1{font-size:50px;font-weight:800;letter-spacing:-.025em;line-height:1.05;margin-top:16px}
+.sub{font-size:20px;font-weight:500;margin-top:10px}
+.groups{position:relative;height:30px;margin-top:26px}
+.groups b{position:absolute;bottom:8px;font-size:14px;font-weight:800;letter-spacing:.11em}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
+.st{position:relative;background:var(--paper);border-radius:16px;padding:16px 16px 20px;height:190px;display:flex;flex-direction:column}
+.st:not(:last-child)::after{content:"";position:absolute;right:-19px;top:50%;width:16px;height:3px;background:var(--wine)}
+.st:not(:last-child)::before{content:"";position:absolute;right:-22px;top:calc(50% - 5px);border-left:9px solid var(--wine);border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.st .n{width:32px;height:32px;border-radius:50%;background:var(--wine);color:var(--paper);display:grid;place-items:center;font-weight:800;font-size:16px}
+.st h3{font-size:23px;font-weight:800;margin-top:auto;letter-spacing:-.01em;white-space:nowrap}
+.st p{font-size:15px;line-height:1.35;margin-top:8px}
+.st.m{background:var(--mint)}
+.st.w{background:var(--wine);color:var(--mint)}
+.st.w .n{background:var(--mint);color:var(--wine)}
+.band{margin-top:30px;background:var(--wine);border-radius:16px;padding:22px 26px 24px}
+.band h4{font-size:19px;font-weight:800;color:var(--mint)}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:nowrap}
+.row b{font-size:15px;font-weight:600;border-radius:999px;padding:6px 15px;background:var(--mint);white-space:nowrap}
+.row.l b{background:var(--paper)}
+</style></head><body>
+<div class="top"><div class="wm"><i></i>Frisco</div>
+<div class="status"><span class="done">M0 done ✓</span><span class="now">M1 in progress</span></div></div>
+<h1>One sales call in. One approved CRM update out.</h1>
+<div class="sub">Evidence attached, and nothing written to HubSpot without a human yes.</div>
+<div class="groups"><b id="g1">MODEL SCORES · CODE CHECKS</b><b id="g2">THE HUMAN YES</b></div>
+<div class="steps">
+ <div class="st"><div class="n">1</div><h3>Call lands</h3><p>stereo audio +<br>HubSpot deal id</p></div>
+ <div class="st"><div class="n">2</div><h3>Transcribe</h3><p>Whisper per channel:<br>rep vs prospect</p></div>
+ <div class="st m"><div class="n">3</div><h3>Score</h3><p>MEDDICC per letter:<br>quote, 0–3, gap</p></div>
+ <div class="st m"><div class="n">4</div><h3>Verify</h3><p>every quote checked<br>word for word</p></div>
+ <div class="st w"><div class="n">5</div><h3>Rep approves</h3><p>Approve, Edit, Reject<br>right in Slack</p></div>
+ <div class="st"><div class="n">6</div><h3>CRM updated</h3><p>approved fields only,<br>stale-checked, logged</p></div>
+</div>
+<div class="band"><h4>Built like production, from day one</h4>
+ <div class="row"><b>RabbitMQ: ids only, ack after commit</b><b>KEDA: workers scale 0 → N</b><b>Retries + dead letters</b><b>Prometheus + Grafana</b></div>
+ <div class="row l"><b>Python · FastAPI</b><b>Whisper</b><b>Postgres</b><b>Kubernetes · Helm</b><b>Transcript = untrusted data</b><b>Dry-run by default</b></div>
+</div>
+<script>
+const s=[...document.querySelectorAll('.st')],b=document.body.getBoundingClientRect();
+document.getElementById('g1').style.left=(s[2].getBoundingClientRect().left-48)+'px';
+document.getElementById('g2').style.left=(s[4].getBoundingClientRect().left-48)+'px';
+</script></body></html>
