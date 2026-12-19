@@ -222,6 +222,30 @@ def test_field_outside_proposal_refused():
         approved_diff(PROPOSED, ticked=["dealstage"], edits={"amount": "1"})
 
 
+@pytest.mark.parametrize("bad", ["9", "abc", "-1", "2.5", ""])
+def test_bad_meddicc_edit_refused(bad):
+    with pytest.raises(ValueError):
+        approved_diff(
+            PROPOSED, ticked=["frisco_meddicc_metrics"], edits={"frisco_meddicc_metrics": bad}
+        )
+
+
+@pytest.mark.parametrize("field", ["closedate", "next_step_date"])
+def test_bad_date_edit_refused(field):
+    proposed = {field: "2026-12-30"}
+    with pytest.raises(ValueError):
+        approved_diff(proposed, ticked=[field], edits={field: "next Friday"})
+    ok = approved_diff(proposed, ticked=[field], edits={field: "2027-01-05"})
+    assert ok.fields == {field: "2027-01-05"}
+
+
+def test_valid_meddicc_edit_accepted():
+    a = approved_diff(
+        PROPOSED, ticked=["frisco_meddicc_metrics"], edits={"frisco_meddicc_metrics": "3"}
+    )
+    assert a.fields == {"frisco_meddicc_metrics": "3"}
+
+
 # AC5: auto writes
 def test_auto_writes_is_one_note_never_a_deal_property():
     champ = {"evidence_quote": "cfo", "score": 1, "needs_review": True}

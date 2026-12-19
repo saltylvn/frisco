@@ -130,6 +130,15 @@ class ApprovedDiff(BaseModel):
     tasks: list[NextStepTask] = Field(default_factory=list)
 
 
+def _check_value(name: str, value: str) -> None:
+    """Edit-modal input is untrusted: MEDDICC is an int 0-3, dates are ISO dates."""
+    if name.startswith(MEDDICC_FIELD_PREFIX):
+        if value not in ("0", "1", "2", "3"):
+            raise ValueError(f"{name}: expected an integer 0 to 3")
+    elif name in ("closedate", "next_step_date") and not _valid_date(value):
+        raise ValueError(f"{name}: expected an ISO date (YYYY-MM-DD)")
+
+
 def approved_diff(
     proposed: Mapping[str, str],
     ticked: Sequence[str],
@@ -139,13 +148,16 @@ def approved_diff(
     """Build the approval from the ticked subset of the proposal; unticked fields are dropped.
 
     An edited value from the Edit modal replaces the proposed one. Ticking or editing a field
-    that was never proposed raises ValueError: anything else is refused.
+    that was never proposed, or an edited value that is not valid for its field, raises
+    ValueError: anything else is refused.
     """
     edits = edits or {}
     stray = (set(ticked) | set(edits)) - set(proposed)
     if stray:
         raise ValueError(f"not in the proposal: {sorted(stray)}")
     chosen = {f: edits.get(f, proposed[f]) for f in proposed if f in set(ticked)}
+    for name, value in chosen.items():
+        _check_value(name, value)
     return ApprovedDiff(fields=chosen, tasks=[task] if task else [])
 
 
