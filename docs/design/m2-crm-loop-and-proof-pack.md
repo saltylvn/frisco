@@ -1,6 +1,6 @@
 # Design: M2 HubSpot + Slack for real, M2.5 Proof pack
 
-Status: proposed 2026-12-19, for the Commander's approval · Spec: `../spec.md` (v0.4, milestone order revised 2026-12-19) · Builds on: `m0-m1-walking-skeleton.md`
+Status: proposed 2026-12-19, for the Commander's approval; revised the same day with the accuracy rules and time savers below · Spec: `../spec.md` (v0.4, milestone order revised 2026-12-19) · Builds on: `m0-m1-walking-skeleton.md`
 
 ## Objective
 The deal owner approves a proposal in Slack and the allow-listed fields land on the deal in a HubSpot test account; then `frisco report` shows pipeline hygiene and measured numbers from real runs on the golden calls.
@@ -19,6 +19,28 @@ Ports and adapters, as in M1. Two new ports, `CrmPort` (read a deal, update deal
 
 MEDDICC lands on the deal as seven custom deal properties (`frisco_meddicc_<letter>`, score 0 to 3), created once in the test account by `frisco crm setup`, and added to the allow-list.
 
+### Accuracy rules (pure domain, tested)
+A wrong CRM field costs more than a missing one, because the forecast trusts it. So Frisco proposes less, and only what it can prove.
+
+| Rule | Why |
+| --- | --- |
+| Every proposed field carries a quote the verifier found in the transcript; no quote, no proposal | the rep can check each change in one glance, and nothing is invented |
+| Stage is picked from the account's real pipeline (read from HubSpot), only moves forward, and never to Closed Won or Closed Lost | a stage outside the pipeline breaks reports; closing a deal stays the rep's call |
+| MEDDICC scores only go up from a call; a lower score becomes a risk flag, not a write | a letter not discussed on this call is not evidence it got worse |
+| Next-step date and close date are proposed only when the call states one; relative dates ("next Friday") are resolved against the call date, and an ambiguous date is not proposed | dates drive the forecast and the at-risk rules, so a guess is worse than a blank |
+| Stale check per field: a field the rep changed since the proposal is dropped and re-proposed, never overwritten | the rep's own edit always wins |
+| `frisco report` shows how often reps edit or untick each field | a field reps keep fixing points at the prompt or rule to tune next |
+
+### Time savers
+The rep's whole job is one tap. Everything else Frisco writes for them.
+
+- **One message, one tap.** Approve writes everything that is ticked. Each field has a checkbox, so dropping one field needs no modal; Edit is only for changing a value.
+- **Call note on the deal.** On approval, one HubSpot note on the deal timeline: a short summary, the next steps, and the verified quotes per MEDDICC letter. Reps stop writing call notes.
+- **Next-step task.** On approval, one HubSpot task for the next step, due on the next-step date, assigned to the deal owner.
+- **Nudge, then expire.** No click after 4 hours: one reminder in the same thread. No click after 48 hours: the proposal expires and is marked stale, so an old draft never lands on a deal that moved on.
+
+The note and the task are part of the approved diff: the rep sees both in the Slack message, and each is written once per call (idempotent by call id).
+
 **M2.5:** SQL files under `src/frisco/report/sql/` and a `frisco report` command that prints pipeline hygiene (MEDDICC coverage by deal, no economic buyer past a set stage, no next-step date) and run metrics (upload to approved update in minutes, approve / edit / reject rate, quote verification rate, tokens and cost per call). Every number comes from rows Frisco already writes.
 
 Alternatives: thin `httpx` calls to the two HubSpot endpoints instead of the official client (fewer dependencies, but the spec chose the official SDK for contract stability); Slack HTTP endpoints instead of Socket Mode (needs a public URL; Socket Mode runs on a laptop).
@@ -27,7 +49,7 @@ Alternatives: thin `httpx` calls to the two HubSpot endpoints instead of the off
 Salesforce, n8n or Zapier webhooks (M5, optional). Emails to prospects. Autonomous writes. A web review screen. Real customer data: the HubSpot account is a developer test account with fictional deals.
 
 ## Risks and guardrails
-- **Writes:** owner check, allow-list, stale check and idempotency are pure functions with tests; dry-run default; the HubSpot private app has deal read and write scopes only (plus schema write, used only by `frisco crm setup`).
+- **Writes:** owner check, allow-list, accuracy rules, stale check and idempotency are pure functions with tests; dry-run default; the HubSpot private app has deal read and write, pipeline read, note and task write scopes only (plus schema write, used only by `frisco crm setup`). One note and one task per approved call, nothing else beyond the allow-listed deal properties.
 - **Secrets:** HubSpot token, Slack bot and app tokens live in a local `.env` (gitignored) and, from M3, Kubernetes Secrets. None in the repo, fixtures or logs. CI uses fakes and recorded responses only; no network.
 - **Untrusted text:** transcript text never logged; Slack messages carry the quotes the verifier accepted, nothing else from the transcript. The injection golden call must never change the stage, now checked end to end through the apply step.
 - **Reversibility:** every write logs the before value, so a write can be undone by hand from the log.
@@ -40,7 +62,8 @@ Salesforce, n8n or Zapier webhooks (M5, optional). Emails to prospects. Autonomo
 3. GH-267: Pure domain: at-risk rules · agent-ok
 4. GH-268: HubSpot adapter behind `CrmPort`, fake, and `frisco crm setup` · agent-ok · blocked by GH-265, GH-266
 5. GH-269: Slack approval app behind `ChatPort`: post, Approve / Edit / Reject, owner check · agent-ok · blocked by GH-265, GH-266
-6. GH-270: Apply stage: approvals and CRM write log tables, stale re-propose, risk flags · agent-ok · blocked by GH-267, GH-268, GH-269, GH-255
+6. GH-270: Apply stage: approvals and CRM write log tables, call note and next-step task, stale re-propose, risk flags · agent-ok · blocked by GH-267, GH-268, GH-269, GH-274, GH-255
 7. GH-271: M2 end-to-end: fakes in CI, `make e2e-live` against the test accounts by hand · agent-ok · blocked by GH-270
-8. GH-272: `frisco report`: pipeline hygiene and run metrics in SQL · agent-ok · blocked by GH-270
+8. GH-272: `frisco report`: pipeline hygiene, run metrics and per-field edit rate in SQL · agent-ok · blocked by GH-270
 9. GH-273: Record the 2-minute demo video and put measured numbers in the README · human · blocked by GH-271, GH-272
+10. GH-274: Stated dates and a call summary in the call score (date resolver, schema, rules fallback) · agent-ok · blocked by GH-254
