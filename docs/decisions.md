@@ -19,3 +19,4 @@
 | 2026-12-17 | Build through the Factory (guarded) | build by hand | Commander's call; first product ticket through the Factory |
 | 2026-12-17 | No branch protection on main | PRs required, no force-push | Commander's call; Factory rules still keep agents off main |
 | 2026-12-18 | Rubric as TOML, loaded with stdlib `tomllib` | YAML (PyYAML, unaudited new dependency), JSON | Commander's call; no new dependency, comments allowed, BANT or SPICED are just another file |
+| 2026-12-19 | Real HubSpot + Slack (M2) before Kubernetes (M3); add M2.5 Proof pack (SQL pipeline report, measured numbers, demo video) | Kubernetes first, as approved in v0.4 | Commander's call; Frisco is the flagship GTM engineer build, and GTM screens look for CRM integration and measured outcomes first; a working approve-to-HubSpot loop is demoable sooner |

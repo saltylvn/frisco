@@ -1,12 +1,28 @@
 # Frisco
 
-**Every sales call becomes an evidence-backed CRM update the rep approves in one tap.**
+**Call intelligence for small sales teams: every sales call becomes an evidence-backed HubSpot update the rep approves in one tap.**
 
-Drop sales calls in; Kubernetes scales from 0 to N workers; each rep gets a MEDDICC-scored HubSpot update in Slack to approve; nothing touches the CRM without a human yes. Call intelligence that used to need an enterprise contract, built for a small team on HubSpot.
+Reps update the CRM late, from memory, or not at all, and the forecast is built on that. Frisco takes the recorded call, scores it against MEDDICC, and drafts the stage, next step and MEDDICC fields with the quote behind each one. The deal owner gets that draft in Slack. Approve, and it lands in HubSpot; reject, and nothing changes. Nothing touches the CRM without a human yes.
 
 ![One sales call in, one approved CRM update out](docs/images/pipeline.svg)
 
 **Live demo:** [frisco-demo-sigma.vercel.app](https://frisco-demo-sigma.vercel.app), an interactive walkthrough of one scripted call (simulated data; source in `site/`).
+
+## Built by a seller
+
+Frisco is built by Tyler, a GTM and solutions engineer who spent 10 years in sales first: more than 1,500 clients delivered, over $1.2M in annual recurring revenue, President's Club six times, and seven years leading sales teams. The MEDDICC rubric ([`config/rubrics/meddicc.toml`](config/rubrics/meddicc.toml)), the CRM fields Frisco is allowed to write and the at-risk rules come from running those deals, not from a vendor's feature list. The rule that a rep approves every write comes from the same place: a sales team only adopts a tool it trusts.
+
+## What it shows
+
+| GTM engineering work | Where it is in Frisco |
+| --- | --- |
+| Automate a revenue workflow end to end | call, transcript, MEDDICC score, Slack approval, HubSpot write, at-risk flag ([architecture](docs/architecture.md)) |
+| Integrate the GTM stack | HubSpot (official client, allow-listed fields), Slack (Bolt, Socket Mode), Whisper speech-to-text, an LLM behind one interface |
+| Own CRM data quality | stale check before every write, owner approval, before-and-after log, a rep's own edit never overwritten |
+| Turn sales methodology into rules | MEDDICC as a config file (BANT or SPICED is a new file), rule-based at-risk checks |
+| Python and SQL | one Python package with pure domain functions; Postgres as the source of truth; a pipeline hygiene report (planned, M2.5) |
+| AI a sales leader can trust | every quote verified word for word against the transcript, a prompt-injection test call, a golden set in CI |
+| Run it like production | RabbitMQ with retries and dead letters, Docker, Kubernetes with KEDA scale-to-zero, Prometheus and Grafana |
 
 ## Why it matters
 
@@ -38,12 +54,15 @@ A fixed workflow, not an agent: code runs every step, and the model only scores 
 | --- | --- | --- |
 | M0 Scaffold | package, three entrypoints, CI green, decision log | ✅ done |
 | M1 Walking skeleton | one stereo call → transcript → verified proposal → dry-run Slack message, in Docker Compose | 🔨 in progress |
-| M2 Kubernetes | `make up` on k3d; KEDA scales Jobs 0 → 2 → 0 on Grafana | planned |
-| M3 HubSpot + Slack for real | approve writes to a test account; reject writes nothing | planned |
+| M2 HubSpot + Slack for real | approve in Slack writes to a HubSpot test account; reject writes nothing; an edited deal is re-proposed | planned |
+| M2.5 Proof pack | pipeline hygiene report in SQL, measured numbers from real runs on the golden calls, 2-minute demo video | planned |
+| M3 Kubernetes | `make up` on k3d; KEDA scales Jobs 0 → 2 → 0 on Grafana | planned |
 | M4 Evals + trace | golden set of 15+ calls meets pass bars in CI; cost and latency per call | planned |
-| M5 Portfolio | demo video and write-up | planned |
+| M5 Portfolio | write-up and LinkedIn post; optional Salesforce adapter and n8n webhook | planned |
 
-Built so far: the `frisco` package and CI, the quote verifier, the stereo transcript merge, the first scripted golden call, and the demo site. In review: the Postgres layer and MEDDICC scoring.
+The CRM loop comes before Kubernetes on purpose: a working "approve in Slack, see it in HubSpot" is the part a sales team uses, so it ships first ([decision log](docs/decisions.md)).
+
+Built so far: the `frisco` package and CI, the quote verifier, the stereo transcript merge, the first scripted golden call, the Postgres layer, the MEDDICC rubric with its rules scorer and proposal diff, and the demo site.
 
 ## Docs
 
