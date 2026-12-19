@@ -18,3 +18,4 @@
 | 2026-12-17 | Repo stays public | private until M3 | free Actions minutes; no secrets or real audio in the repo |
 | 2026-12-17 | Build through the Factory (guarded) | build by hand | Commander's call; first product ticket through the Factory |
 | 2026-12-17 | No branch protection on main | PRs required, no force-push | Commander's call; Factory rules still keep agents off main |
+| 2026-12-18 | Rubric as TOML, loaded with stdlib `tomllib` | YAML (PyYAML, unaudited new dependency), JSON | Commander's call; no new dependency, comments allowed, BANT or SPICED are just another file |
