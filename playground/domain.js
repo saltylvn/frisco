@@ -209,7 +209,36 @@
     return flags;
   }
 
-  const api = { STAGES, ALLOWED_FIELDS, RUBRIC, FAKE_QUOTE, parseTranscript, findInjections, scoreCall, addInventedQuote,
+  // Pipeline coverage calculator. Win rate is a percent (0-100). Cycle length is optional.
+  function num(v) {
+    if (v === "" || v === null || v === undefined) return NaN;
+    return typeof v === "number" ? v : Number(String(v).trim());
+  }
+  function coverage(input) {
+    const i = input || {};
+    const quota = num(i.quota), avgDeal = num(i.avgDeal), winRate = num(i.winRate);
+    const cycleDays = num(i.cycleDays), weeksLeft = num(i.weeksLeft);
+    const errors = [];
+    if (!Number.isFinite(quota) || quota < 0) errors.push("Quota must be a number, zero or more.");
+    if (!Number.isFinite(avgDeal) || avgDeal <= 0) errors.push("Average deal size must be more than zero.");
+    if (!Number.isFinite(winRate) || winRate <= 0 || winRate > 100) errors.push("Win rate must be above 0 and at most 100.");
+    if (!Number.isFinite(weeksLeft) || weeksLeft <= 0) errors.push("Weeks left must be more than zero.");
+    if (i.cycleDays !== "" && i.cycleDays != null && (!Number.isFinite(cycleDays) || cycleDays < 0)) errors.push("Sales cycle must be a number of days, zero or more.");
+    if (errors.length) return { ok: false, errors };
+    const pipelineNeeded = quota / (winRate / 100);
+    const hasCycle = Number.isFinite(cycleDays);
+    return {
+      ok: true,
+      errors: [],
+      pipelineNeeded,
+      coverageRatio: quota ? 100 / winRate : 0,
+      dealsNeeded: Math.ceil(pipelineNeeded / avgDeal),
+      weeklyPipeline: pipelineNeeded / weeksLeft,
+      cycleFits: hasCycle ? cycleDays <= weeksLeft * 7 : null
+    };
+  }
+
+  const api = { coverage, STAGES, ALLOWED_FIELDS, RUBRIC, FAKE_QUOTE, parseTranscript, findInjections, scoreCall, addInventedQuote,
     verifyQuotes, rescore, validateSchema, total, suggestStage, resolveDate, extractNextSteps, buildProposal, diff, isStale, riskFlags };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FriscoDomain = api;

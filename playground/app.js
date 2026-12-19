@@ -16,7 +16,7 @@
     document.querySelectorAll(".tabpanel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + name));
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   }
-  const fromHash = () => { const h = location.hash.slice(1); if (["lab", "notes", "about"].includes(h)) showTab(h); };
+  const fromHash = () => { const h = location.hash.slice(1); if (["lab", "coverage", "notes", "about"].includes(h)) showTab(h); };
   window.addEventListener("hashchange", fromHash); fromHash();
 
   // ---------- setup ----------
@@ -249,6 +249,23 @@
     e.target.value = "";
   });
   renderNotes();
+
+  // ---------- coverage calculator ----------
+  const COV_IDS = ["covQuota", "covDeal", "covWin", "covCycle", "covWeeks"];
+  const money = n => "\u0024" + Math.round(n).toLocaleString("en-US");
+  function renderCoverage() {
+    const vals = COV_IDS.map(id => $(id).value);
+    if (vals.every(v => v === "")) { $("covOut").innerHTML = '<p class="muted">Fill in the inputs to see the result.</p>'; return; }
+    const r = D.coverage({ quota: vals[0], avgDeal: vals[1], winRate: vals[2], cycleDays: vals[3], weeksLeft: vals[4] });
+    if (!r.ok) { $("covOut").innerHTML = "<ul>" + r.errors.map(e => `<li>${esc(e)}</li>`).join("") + "</ul>"; return; }
+    let html = `<dl class="cov"><dt>Pipeline needed</dt><dd>${money(r.pipelineNeeded)} <span class="muted">(${r.coverageRatio.toFixed(1)}x quota)</span></dd>` +
+      `<dt>Deals needed</dt><dd>${r.dealsNeeded.toLocaleString("en-US")}</dd>` +
+      `<dt>Weekly pipeline to create</dt><dd>${money(r.weeklyPipeline)}</dd></dl>`;
+    if (r.cycleFits === false) html += '<p class="hint">Heads up: the sales cycle is longer than the time left, so new pipeline will likely close next quarter.</p>';
+    $("covOut").innerHTML = html;
+  }
+  COV_IDS.forEach(id => $(id).addEventListener("input", renderCoverage));
+  $("covForm").addEventListener("submit", e => e.preventDefault());
 
   // ---------- installable app ----------
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
