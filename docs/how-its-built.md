@@ -33,7 +33,7 @@ The spec also carries a **Not Doing** list (no autonomous CRM writes ever, no re
 
 ## 4. Milestones with done-checks
 
-[`roadmap.md`](roadmap.md) splits the build into M0 to M5. Each one is demoable on its own and ends with a check you can run, for example M3: *"10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once."* No milestone is "done" because it feels done.
+[`roadmap.md`](roadmap.md) splits the build into M0 to M8. Each one is demoable on its own and ends with a check you can run, for example M5: *"10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once."* No milestone is "done" because it feels done.
 
 ## 5. Built by AI agents through the Factory
 

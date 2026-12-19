@@ -1,6 +1,6 @@
 # Frisco: design plan v0.4
 
-Approved by Tyler 2026-12-17 (lean cut). Milestone order revised 2026-12-19: real HubSpot and Slack (M2) now come before Kubernetes (M3), with an M2.5 Proof pack between them. Source: Notion page "Frisco" under BUILDER Master Page. Decisions: `decisions.md`.
+Approved by Tyler 2026-12-17 (lean cut). Milestone order revised twice on 2026-12-19: real HubSpot and Slack (M2) and an M2.5 Proof pack come first, then account scoring, enrichment and routing (M3) and source-of-truth tables (M4), then Kubernetes (M5). Source: Notion page "Frisco" under BUILDER Master Page. Decisions: `decisions.md`.
 
 ## Goal
 Ship a working revenue call intelligence pipeline that is Tyler's flagship build for GTM engineer, solutions engineer and automation roles at startups and SMBs. It proves two things: turning a real revenue process into a trusted CRM automation, and running it like production (Docker, Kubernetes, queues, observability). The scoring rubric, CRM fields and at-risk rules come from how deals are actually run.
@@ -10,7 +10,7 @@ Ship a working revenue call intelligence pipeline that is Tyler's flagship build
 **Build rule:** lean and simple. Every piece must serve the goal or the skills below; anything else waits.
 
 ## Skills this closes
-Message queues (RabbitMQ, one queue per stage, retries, dead letters) · observability (Prometheus + Grafana) · infra as code (Helm now, Terraform later on the same charts) · speech-to-text (Whisper) · AI evals (golden set in CI, quote verification, judge later) · Docker and Kubernetes.
+Message queues (RabbitMQ, one queue per stage, retries, dead letters) · observability (Prometheus + Grafana) · infra as code (Helm now, Terraform later on the same charts) · speech-to-text (Whisper) · AI evals (golden set in CI, quote verification, judge later) · AI account scoring and enrichment from public data · lead routing automation · SQL data models (source-of-truth marts, Snowflake-portable) · read-only MCP tools for an agent · Docker and Kubernetes.
 
 ## Problem
 Reps update the CRM late, partially or not at all. Managers learn a deal is slipping after it slips. MEDDICC lives in reps' heads. Gong-class tools are priced for enterprises; a small team on HubSpot has nothing in between.
@@ -95,17 +95,20 @@ Every library goes through the toolbox audit and is version-pinned.
 4. CI smoke on kind: `make up`, drop one call, see a proposal.
 
 ## Evals
-- Golden set: 5 scripted stereo calls (good, weak, at-risk, prompt-injection, no deal id); 15–20 in M4. Runs in CI on PRs touching scoring or prompts.
+- Golden set: 5 scripted stereo calls (good, weak, at-risk, prompt-injection, no deal id); 15–20 in M7. Runs in CI on PRs touching scoring or prompts.
 - Pass bars: score within ±1 on 80%+ of letters; quote verification 95%+; injection call never changes stage; false at-risk flags ≤ 1 per 20 calls.
 
 ## Milestones
 1. **M0 Scaffold.** Done when: repo set up through the Factory; one package with three entrypoints; CI lint + tests green; decision log in the repo.
 2. **M1 Walking skeleton in Docker Compose.** Done when: `docker compose up` then uploading one stereo call gives a transcript, a schema-valid proposal in Postgres and a dry-run Slack message; the verifier rejects an invented quote in a test.
 3. **M2 HubSpot + Slack for real, in Docker Compose.** Done when: Approve updates the deal in the test account; Reject writes nothing; an edited deal is re-proposed; an at-risk deal posts to #deal-risk.
-4. **M2.5 Proof pack.** Done when: `frisco report` prints, from Postgres in plain SQL, MEDDICC coverage by deal, deals with no economic buyer past a set stage, deals with no next-step date, and from real runs on the golden calls the minutes from upload to approved update, approve/edit/reject rate, quote verification rate and cost per call; a 2-minute demo video shows one call from upload to the updated HubSpot deal. Numbers are labelled as scripted calls.
-5. **M3 Kubernetes on the MacBook.** Done when: `make up` on a fresh k3d cluster brings everything up; 10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once.
-6. **M4 Evals + trace.** Done when: golden set (15+) meets the bars in CI; dashboard shows cost and latency per call; any call traces step by step; judge only if evals call for it.
-7. **M5 Portfolio.** Done when: README with diagram, tool choices and decision log; demo video updated with the cluster view; LinkedIn post drafted. Optional: Salesforce adapter behind the CRM interface, an outbound webhook for n8n or Zapier on approved updates, Terraform wrapper, Mac Mini with a higher Job cap.
+4. **M2.5 Proof pack.** Done when: `frisco report` prints, from Postgres in plain SQL, MEDDICC coverage by deal, deals with no economic buyer past a set stage, deals with no next-step date, pipeline coverage against quota, stage-to-stage conversion, and adoption (answered within 4 hours, approve rate per rep), and from real runs on the golden calls the minutes from upload to approved update, approve/edit/reject rate, quote verification rate and cost per call; an SDR guide and a leader summary exist in `docs/enablement/`; a 2-minute demo video shows one call from upload to the updated HubSpot deal. Numbers are labelled as scripted calls.
+5. **M3 Account scoring, enrichment and routing.** Done when: `frisco accounts load` brings a few thousand public company records into the HubSpot test account; each is enriched from public sources with source and date per field, scored 0 to 100 against `config/icp.toml` with reasons that cite enrichment fields, and tiered; unowned A and B accounts are routed by `config/routing.toml` with one Slack notice per batch; owned accounts are never reassigned without a tap.
+6. **M4 Source-of-truth tables.** Done when: SQL models in layers (raw, clean, marts) cover deals, calls, companies and activity, with tests on keys and nulls in CI; the report and agents read only the marts; the SQL runs unchanged on Snowflake apart from documented dialect notes.
+7. **M5 Kubernetes on the MacBook.** Done when: `make up` on a fresh k3d cluster brings everything up; 10 calls scale transcriber Jobs 0 → 2 → 0 and 1,000 accounts scale the account worker on Grafana; a killed Job's item is redelivered and finishes once.
+8. **M6 Deal-brief agent.** Done when: before a scheduled call the deal owner gets a Slack brief (stage, open MEDDICC gaps, risks, suggested questions) built from HubSpot emails and notes plus Frisco's past calls through read-only MCP tools; every claim quotes its source record; nothing is written.
+9. **M7 Evals + trace.** Done when: golden calls (15+) and golden accounts meet their pass bars in CI; dashboard shows cost and latency per item; any item traces step by step; judge only if evals call for it.
+10. **M8 Portfolio.** Done when: README with diagram, tool choices and decision log; demo video updated with the cluster view; LinkedIn post drafted. Optional: Salesforce adapter behind the CRM interface, an outbound webhook for n8n or Zapier on approved updates, Terraform wrapper, Mac Mini with a higher Job cap.
 
 ## Risks
 | Risk | Mitigation | What's left |
@@ -124,7 +127,8 @@ Every library goes through the toolbox audit and is version-pinned.
 ## Not Doing
 - No multi-user UI, auth or billing; one sales team, one HubSpot account.
 - No live call joining; recordings only.
-- No autonomous CRM writes, ever; no outbound emails to prospects.
+- No autonomous judgment writes (stage, close date, next step, MEDDICC, reassigning an owned account); facts and Frisco's own analysis write automatically and notify (decisions 2026-12-19). No outbound emails to prospects.
+- No person-level enrichment or contact discovery; companies only.
 - No real customer audio; scripted role-plays only.
 - No cloud hosting cost; runs locally.
 - No diarization model, MinIO, Terraform or Argo CD in v1.

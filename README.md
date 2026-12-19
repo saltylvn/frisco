@@ -55,10 +55,13 @@ A fixed workflow, not an agent: code runs every step, and the model only scores 
 | M0 Scaffold | package, three entrypoints, CI green, decision log | ✅ done |
 | M1 Walking skeleton | one stereo call → transcript → verified proposal → dry-run Slack message, in Docker Compose | 🔨 in progress |
 | M2 HubSpot + Slack for real | approve in Slack writes to a HubSpot test account; reject writes nothing; an edited deal is re-proposed | planned |
-| M2.5 Proof pack | pipeline hygiene report in SQL, measured numbers from real runs on the golden calls, 2-minute demo video | planned |
-| M3 Kubernetes | `make up` on k3d; KEDA scales Jobs 0 → 2 → 0 on Grafana | planned |
-| M4 Evals + trace | golden set of 15+ calls meets pass bars in CI; cost and latency per call | planned |
-| M5 Portfolio | write-up and LinkedIn post; optional Salesforce adapter and n8n webhook | planned |
+| M2.5 Proof pack | pipeline hygiene, coverage and funnel math in SQL; adoption numbers; measured results on the golden calls; SDR guide; 2-minute demo video | planned |
+| M3 Account scoring, enrichment and routing | a few thousand public company records enriched, scored against an ICP rubric with reasons, and routed to owners by rule | planned |
+| M4 Source-of-truth tables | layered SQL models (raw, clean, marts) that agents and reports trust; portable to Snowflake | planned |
+| M5 Kubernetes | `make up` on k3d; KEDA scales call and account workers 0 → N → 0 on Grafana | planned |
+| M6 Deal-brief agent | before each call, a Slack brief from HubSpot emails, notes and past calls, through read-only MCP tools | planned |
+| M7 Evals + trace | golden calls and golden accounts meet pass bars in CI; cost and latency per item | planned |
+| M8 Portfolio | write-up and LinkedIn post; optional Salesforce adapter and n8n webhook | planned |
 
 The CRM loop comes before Kubernetes on purpose: a working "approve in Slack, see it in HubSpot" is the part a sales team uses, so it ships first ([decision log](docs/decisions.md)).
 
