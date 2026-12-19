@@ -1,0 +1,168 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=block" rel="stylesheet">
+<style>
+:root{--blue:#799FF0;--wine:#5B0E31;--mint:#A4F1CE;--amber:#86600F;--gold:#e0b65a}
+*{box-sizing:border-box;margin:0}
+html,body{width:100vw;height:100vh;overflow:hidden}
+body{background:var(--blue);color:var(--wine);font-family:Archivo,sans-serif}
+.page{position:absolute;inset:0;display:flex;flex-direction:column}
+.wm{font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:.32em;line-height:1}
+.wm i{width:.36em;height:.36em;border-radius:50%;background:var(--mint);box-shadow:0 0 0 .09em var(--wine)}
+.kicker{font-weight:600;color:#2a0717}
+.panel{background:var(--wine);color:#fff;border-radius:24px;box-shadow:0 18px 0 -7px rgba(91,14,49,.28);position:relative}
+.panel svg{display:block}
+.cards{display:grid}
+.card{background:#fff;border-radius:16px;border:2px solid var(--wine);display:flex;flex-direction:column}
+.card h3{font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;line-height:1.1}
+.card h3 b{flex:none;display:grid;place-items:center;border-radius:8px;background:var(--mint);color:var(--wine);font-weight:900}
+.card p{color:#3b0c22;font-weight:500}
+.card code{font-family:inherit;font-weight:700;color:var(--wine)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills b{font-weight:700;border:2px solid var(--wine);border-radius:999px;white-space:nowrap}
+.ms{display:flex;gap:6px;align-items:center;font-weight:700}
+.ms span{border-radius:999px;border:2px solid var(--wine);white-space:nowrap}
+.ms span.done{background:var(--wine);color:var(--mint);border-color:var(--wine)}
+.ms span.now{background:var(--mint)}
+.ms span.plan{border-style:dashed;opacity:.85}
+
+/* social 1280x640 */
+.social .page{padding:40px 48px 34px}
+.social .head{display:flex;align-items:baseline;gap:22px}
+.social .wm{font-size:44px}
+.social .kicker{font-size:25px}
+.social .body{flex:1;display:grid;grid-template-columns:740px 1fr;grid-template-rows:minmax(0,1fr);gap:22px;margin:20px 0 22px;min-height:0}
+.social .panel{display:grid;place-items:center}
+.social .cards{grid-template-rows:repeat(3,minmax(0,1fr));gap:14px;min-height:0}
+.social .card{padding:14px 20px;justify-content:center;min-height:0}
+.social .card h3{font-size:21px}
+.social .card h3 b{width:28px;height:28px;font-size:15px}
+.social .card p{font-size:16px;line-height:1.32;margin-top:6px}
+.social .pills b{font-size:15px;padding:3px 11px}
+.social .ms{font-size:14px}
+.social .ms span{padding:3px 10px}
+
+/* project 1600x1200 */
+.project .page{padding:42px 60px 40px}
+.project .wm{font-size:46px}
+.project h1{font-size:58px;font-weight:800;letter-spacing:-.025em;line-height:1.02;margin-top:16px}
+.project h1 span{background:var(--mint);padding:0 10px;margin:0 -4px;border-radius:10px}
+.project .kicker{font-size:21px;margin-top:12px;font-weight:500;max-width:1380px;line-height:1.35}
+.project .panel{margin-top:26px;height:526px;display:grid;grid-template-columns:960px 1fr;align-items:start}
+.project .flow{padding:28px 30px 24px 16px;color:#f1dbe5;height:100%;display:flex;flex-direction:column}
+.project .flow h4{font-size:15px;letter-spacing:.12em;color:var(--mint);font-weight:800;margin-bottom:14px}
+.project .flow ol{list-style:none;padding:0;counter-reset:s;display:grid;gap:8px}
+.project .flow li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:6px;font-size:15px;line-height:1.28;align-items:center}
+.project .flow li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--wine);font-weight:900;font-size:13px;display:grid;place-items:center}
+.project .flow li b{color:#fff}
+.project .cards{grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.project .card{padding:14px 18px}
+.project .card h3{font-size:21px}
+.project .card h3 b{width:30px;height:30px;font-size:16px}
+.project .card p{font-size:15.5px;line-height:1.36;margin-top:6px}
+.project .foot{margin-top:auto;padding-top:18px}
+.built{margin-top:auto;border-top:1px solid rgba(255,255,255,.18);padding-top:14px}
+.built h4{margin-bottom:8px!important}
+.built p{font-size:14.5px;line-height:1.35;color:#f1dbe5}
+.built .ms{margin-top:10px;flex-wrap:wrap;font-size:13px}
+.built .ms span{padding:2px 9px;border-color:var(--mint);color:#fff}
+.built .ms span.done{background:var(--mint);color:var(--wine)}
+.built .ms span.now{background:transparent;color:var(--mint);border-style:solid}
+.project .pills b{font-size:16px;padding:4px 12px}
+.project .ms{font-size:15px}
+.project .ms span{padding:4px 11px}
+</style></head><body>
+<div class="page" id="root"></div>
+<script>
+const V=new URLSearchParams(location.search).get('v')||'social';
+document.body.className=V;
+const C={wine:'#5B0E31',mint:'#A4F1CE',blue:'#799FF0',gold:'#e0b65a',soft:'#f1dbe5',dim:'#c99db2'};
+
+function diagram(){
+  // geometry in a 740 x 392 box
+  const o=[];
+  const box=(x,y,w,h,t,s,k)=>{
+    const st={svc:[ 'rgba(255,255,255,.10)',C.soft,2,''],job:['rgba(164,241,206,.13)',C.mint,2.5,''],ext:['transparent',C.blue,2,'6 5'],store:['rgba(121,159,240,.16)',C.blue,2,'']}[k];
+    o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${st[0]}" stroke="${st[1]}" stroke-width="${st[2]}" stroke-dasharray="${st[3]}"/>`);
+    o.push(`<text x="${x+14}" y="${y+(s?h/2-3:h/2+6)}" font-size="17" font-weight="800" fill="#fff">${t}</text>`);
+    if(s) o.push(`<text x="${x+14}" y="${y+h/2+17}" font-size="12.5" font-weight="500" fill="${C.soft}">${s}</text>`);
+  };
+  const q=(x,y,w,t)=>{o.push(`<rect x="${x}" y="${y}" width="${w}" height="34" rx="17" fill="${C.gold}"/><text x="${x+w/2}" y="${y+22}" text-anchor="middle" font-size="14" font-weight="800" fill="${C.wine}">${t}</text>`)};
+  const ar=(d,lab,lx,ly,anc='middle',col=C.soft)=>{o.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" marker-end="url(#ah)"/>`);if(lab)o.push(`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="11.5" font-weight="600" fill="${C.dim}">${lab}</text>`)};
+  const badge=(x,y,t)=>{const w=t.length*6.6+16;o.push(`<rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="${C.mint}"/><text x="${x+w/2}" y="${y+14}" text-anchor="middle" font-size="11" font-weight="800" fill="${C.wine}">${t}</text>`)};
+  o.push(`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${C.soft}"/></marker></defs>`);
+  // cluster
+  o.push(`<rect x="152" y="34" width="576" height="346" rx="16" fill="none" stroke="${C.mint}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>`);
+  o.push(`<text x="166" y="24" font-size="12.5" font-weight="800" letter-spacing="1.4" fill="${C.mint}">${V==='social'?'KUBERNETES · HELM':'KUBERNETES · ONE HELM CHART · K3D LOCAL, KIND IN CI'}</text>`);
+  o.push(`<text x="12" y="24" font-size="12.5" font-weight="800" letter-spacing="1.4" fill="${C.blue}">OUTSIDE</text>`);
+  // externals
+  box(12,52,122,70,'Stereo call','L rep · R buyer','ext');
+  box(12,166,122,66,'Slack','owner approves','ext');
+  box(12,276,122,66,'HubSpot','approved diff only','ext');
+  // services
+  box(172,52,152,70,'frisco-api','FastAPI · intake','svc');
+  box(280,272,182,62,'Postgres','proposals · trace','store');
+  q(348,70,116,'transcribe');
+  box(506,50,206,78,'Transcriber Job','faster-whisper · CPU int8','job');
+  q(553,160,116,'score');
+  box(506,236,206,78,'Scorer Job','MEDDICC 0–3 · quote check','job');
+  badge(612,40,'KEDA 0 → N');
+  badge(612,226,'KEDA 0 → N');
+  // arrows
+  ar('M134 87H170','',0,0);
+  ar('M324 87H346','',0,0);
+  ar('M464 87H504','',0,0);
+  ar('M611 128V158','',0,0);
+  ar('M611 194V234','',0,0);
+  ar('M506 303H464','',0,0);
+  ar('M300 122V270','',0,0);
+  ar('M192 122V199H136','',0,0);
+  ar('M214 122V309H136','',0,0);
+  // observability strip
+  o.push(`<rect x="172" y="348" width="540" height="22" rx="11" fill="rgba(255,255,255,.08)"/><text x="442" y="363" text-anchor="middle" font-size="12" font-weight="700" fill="${C.soft}">${V==='social'?'Prometheus + Grafana':'Prometheus + Grafana: queue depth · Jobs running · dead letters · latency · cost'}</text>`);
+  // dlq tags
+  const S=V==='social';
+  o.push(`<text x="406" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="${C.gold}">${S?'RabbitMQ':'RabbitMQ · 3 retries → DLQ'}</text>`);
+  if(!S) o.push(`<text x="676" y="182" text-anchor="start" font-size="11" font-weight="700" fill="${C.gold}">→ DLQ</text>`);
+  return o.join('');
+}
+const svg=(w,h,vb='0 0 740 392')=>`<svg data-v width="${w}" height="${h}" viewBox="${vb}" font-family="Archivo,sans-serif">${diagram()}</svg>`;
+
+const CARDS={
+ ids:['Ids on the queue, ack after commit','RabbitMQ, one queue per stage. Every stage is idempotent, so a killed Job reruns without a duplicate.'],
+ zero:['Scale from zero','A KEDA ScaledJob per stage runs one Job per call on queue depth: 0 when idle, capped at 2 on an M2 MacBook.'],
+ proof:['Proof before any CRM write','Every model quote is checked verbatim against the transcript. The deal owner approves, then a stale check, then allow-listed fields only.'],
+ pure:['Pure domain, thin adapters','Rubric, verifier, stereo merge and risk rules are pure functions with no I/O. Postgres, queue, Slack and HubSpot sit behind adapters.'],
+ wf:['A workflow, not an agent','Fixed steps run by code. The model only scores and drafts next steps. It has no tools, and the transcript goes in as data.'],
+ imgs:['One codebase, two images','Python 3.12, uv-pinned. A slim frisco image runs the api and scorer; frisco-transcriber adds Whisper. Stereo channels replace diarization.'],
+};
+const SHORT={ids:'Only ids go on the queue. Every stage is idempotent, so a killed Job reruns once.',zero:'KEDA runs one Job per call on queue depth, and zero when idle.',proof:'Every quote is checked verbatim, and nothing is written until the owner approves.'};
+const card=(k,i)=>`<div class="card"><h3><b>${i}</b>${V==='social'&&k==='ids'?'Ack after commit':CARDS[k][0]}</h3><p>${V==='social'?SHORT[k]:CARDS[k][1]}</p></div>`;
+const pills=a=>`<div class="pills">${a.map(x=>`<b>${x}</b>`).join('')}</div>`;
+const ms=`<div class="ms"><span class="done">M0 scaffold + CI ✓</span><span class="now">M1 Compose skeleton</span><span class="plan">M2 k3d + KEDA</span><span class="plan">M3 live CRM</span><span class="plan">M4 evals</span></div>`;
+
+const msShort=`<div class="ms"><span class="done">M0 scaffold ✓</span><span class="now">M1 Compose · now</span><span class="plan">M2 k3d + KEDA</span><span class="plan">M3 CRM</span><span class="plan">M4 evals</span></div>`;
+const R=document.getElementById('root');
+if(V==='social'){
+ R.innerHTML=`<div class="head"><div class="wm"><i></i>Frisco</div><div class="kicker">Sales call in, MEDDICC-scored CRM update out, approved in Slack</div></div>
+ <div class="body"><div class="panel">${svg(740,404,'0 -6 740 400')}</div>
+ <div class="cards">${['ids','zero','proof'].map((k,i)=>card(k,i+1)).join('')}</div></div>
+ <div class="foot">${pills(['Python','RabbitMQ','KEDA','Kubernetes','Helm','Whisper'])}<div class="ms"><span class="done">M0 ✓</span><span class="now">M1 in progress</span><span class="plan">M2–M5 planned</span></div></div>`;
+}else{
+ R.innerHTML=`<div class="wm"><i></i>Frisco</div>
+ <h1>Sales call in. <span>CRM update</span> the rep approves.</h1>
+ <div class="kicker">A revenue call intelligence pipeline: stereo recording → Whisper transcript → MEDDICC score with proven quotes → a HubSpot change the deal owner approves in Slack. Built to run on Kubernetes and scale from zero.</div>
+ <div class="panel"><div style="padding:22px 0 0 16px">${svg(936,506,'0 -6 740 400')}</div>
+ <div class="flow"><h4>ONE CALL, END TO END</h4><ol>
+ <li><span><b>Intake</b> puts audio on a shared volume; only the call id is queued.</span></li>
+ <li><span><b>Transcribe</b> each channel with Whisper into rep / buyer turns.</span></li>
+ <li><span><b>Score</b> MEDDICC per letter: quote, 0–3, gap. Schema-checked.</span></li>
+ <li><span><b>Verify</b> every quote verbatim; misses go to rules or review.</span></li>
+ <li><span><b>Propose</b> the diff to the deal owner in Slack.</span></li>
+ <li><span><b>Apply</b> only after a yes, with a stale-deal check first.</span></li>
+ <li><span><b>Flag</b> at-risk deals with rules, posted to #deal-risk.</span></li>
+ </ol><div class="built"><h4>BUILT SO FAR</h4><p>Package and 3 entrypoints, CI on every PR, stereo merge, quote verifier and a scripted golden call, with 32 tests green. The rest is the approved v0.4 design.</p>${msShort}</div></div></div>
+ <div class="cards">${['wf','ids','zero','proof','pure','imgs'].map((k,i)=>card(k,i+1)).join('')}</div>
+ <div class="foot">${pills(['Python 3.12','FastAPI','Pydantic','RabbitMQ','KEDA','Kubernetes','Helm','faster-whisper','Postgres','Prometheus + Grafana','GitHub Actions'])}</div>`;
+}
+</script></body></html>
