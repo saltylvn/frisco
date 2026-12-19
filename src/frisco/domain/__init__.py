@@ -1,9 +1,25 @@
 """Pure domain layer: no I/O (except the rubric file loader)."""
 
+from frisco.domain.policy import (
+    ApprovedDiff,
+    CallNote,
+    NextStepTask,
+    Outcome,
+    PipelineStage,
+    Proposal,
+    RiskSignal,
+    WriteDecision,
+    approved_diff,
+    auto_writes,
+    idempotency_key,
+    propose_fields,
+    write_decision,
+)
 from frisco.domain.risk import Deal, RiskFlag, RiskRules, load_risk_rules, risk_flags
 from frisco.domain.scoring import (
     ALLOWED_DEAL_FIELDS,
     LETTER_KEYS,
+    MEDDICC_FIELDS,
     CallScore,
     LetterScore,
     Rubric,
@@ -16,6 +32,20 @@ from frisco.domain.scoring import (
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "ApprovedDiff",
+    "CallNote",
+    "NextStepTask",
+    "Outcome",
+    "PipelineStage",
+    "Proposal",
+    "RiskSignal",
+    "WriteDecision",
+    "approved_diff",
+    "auto_writes",
+    "idempotency_key",
+    "propose_fields",
+    "write_decision",
+    "MEDDICC_FIELDS",
     "ALLOWED_DEAL_FIELDS",
     "LETTER_KEYS",
     "CallScore",

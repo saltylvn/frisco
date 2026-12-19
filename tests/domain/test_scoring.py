@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from frisco.domain import (
     ALLOWED_DEAL_FIELDS,
     LETTER_KEYS,
+    MEDDICC_FIELDS,
     CallScore,
     LetterScore,
     Rubric,
@@ -20,6 +21,9 @@ from frisco.domain import (
 )
 
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "config" / "rubrics" / "meddicc.toml"
+
+
+MEDDICC_ONE = {f: "1" for f in MEDDICC_FIELDS}  # current deal values matching valid_payload
 
 
 def letter(score: int = 1, quote: str = "q", gap: str = "") -> dict:
@@ -139,13 +143,14 @@ def test_rules_scorer_empty_transcript_all_zero():
 # proposal diff
 def test_diff_no_change_is_empty():
     s = CallScore.model_validate(valid_payload())
-    current = {"dealstage": "qualifiedtobuy", "next_step": "Send pricing"}
+    current = {"dealstage": "qualifiedtobuy", "next_step": "Send pricing", **MEDDICC_ONE}
     assert proposal_diff(current, s) == {}
 
 
 def test_diff_returns_only_changes():
     s = CallScore.model_validate(valid_payload())
-    out = proposal_diff({"dealstage": "appointmentscheduled", "next_step": "Send pricing"}, s)
+    current = {"dealstage": "appointmentscheduled", "next_step": "Send pricing", **MEDDICC_ONE}
+    out = proposal_diff(current, s)
     assert out == {"dealstage": "qualifiedtobuy"}
 
 
