@@ -1,0 +1,44 @@
+# MEDDICC rubric. Add BANT or SPICED as sibling files with the same shape.
+name = "MEDDICC"
+
+[[letters]]
+key = "metrics"
+name = "Metrics"
+description = "Quantified business results the buyer expects from the solution."
+keywords = ["roi", "savings", "percent", "reduce", "increase", "revenue", "cost"]
+
+[[letters]]
+key = "economic_buyer"
+name = "Economic buyer"
+description = "The person with budget authority who can sign the deal."
+keywords = ["budget", "cfo", "sign off", "sign-off", "approve", "final say", "vp"]
+
+[[letters]]
+key = "decision_criteria"
+name = "Decision criteria"
+description = "The requirements and criteria the buyer uses to choose a solution."
+keywords = ["criteria", "requirement", "must have", "evaluate", "security review", "integration"]
+
+[[letters]]
+key = "decision_process"
+name = "Decision process"
+description = "The steps, people and timeline from evaluation to signature."
+keywords = ["process", "timeline", "next step", "legal", "procurement", "by the end of"]
+
+[[letters]]
+key = "identify_pain"
+name = "Identify pain"
+description = "The problem the buyer needs solved and what it costs them."
+keywords = ["pain", "problem", "struggle", "challenge", "frustrat", "slow", "manual"]
+
+[[letters]]
+key = "champion"
+name = "Champion"
+description = "An internal advocate with influence who sells for us when we are not in the room."
+keywords = ["champion", "advocate", "i will push", "i'll push", "internally", "sponsor"]
+
+[[letters]]
+key = "competition"
+name = "Competition"
+description = "Competing vendors, in-house builds or the status quo."
+keywords = ["competitor", "alternative", "vendor", "also looking", "compared to", "status quo"]
