@@ -7,6 +7,6 @@ Tyler's sandbox for trying Frisco's rules on scripted calls and logging product 
 - `app.js`: UI, Slack-style approval, write log, and the ideas notebook (localStorage, export to Markdown/JSON, copy as ticket).
 - `sw.js`: offline cache. Bump `VERSION` when files change.
 
-Run locally: `python3 -m http.server -d playground 8000`. Deployed on Vercel as its own project with Root Directory `playground`.
+Run locally: `python3 -m http.server -d playground 8000`. Deployed on Vercel as its own project (`frisco-playground`): Root Directory is the repo root, Output Directory `playground`, and an Ignored Build Step skips branches without `playground/`. Its headers live in the root `vercel.json`.
 
 Once M1 runs, swap the simulation for real pipeline output. No real customer audio or data here.
