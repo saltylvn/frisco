@@ -1,5 +1,16 @@
 """Pure domain layer: no I/O (except the rubric file loader)."""
 
+from frisco.domain.icp import (
+    AccountScore,
+    CriterionScore,
+    IcpCriterion,
+    IcpRubric,
+    IcpSegment,
+    load_icp_rubric,
+    rules_account_score,
+    tier_for,
+    verify_reasons,
+)
 from frisco.domain.policy import (
     ApprovedDiff,
     CallNote,
@@ -32,6 +43,15 @@ from frisco.domain.scoring import (
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "AccountScore",
+    "CriterionScore",
+    "IcpCriterion",
+    "IcpRubric",
+    "IcpSegment",
+    "load_icp_rubric",
+    "rules_account_score",
+    "tier_for",
+    "verify_reasons",
     "ApprovedDiff",
     "CallNote",
     "NextStepTask",
