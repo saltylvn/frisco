@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.167.0",
+    "psycopg[binary]==3.3.10",
     "pydantic==2.14.4",
 ]
 
@@ -16,6 +17,7 @@ frisco = "frisco.entrypoints.cli:main"
 dev = [
     "pytest==9.1.1",
     "ruff==0.17.7",
+    "testcontainers[postgres]==4.15.0",
 ]
 
 [build-system]
