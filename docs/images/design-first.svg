@@ -2,7 +2,7 @@
 <rect width="1280" height="600" rx="24" fill="#799FF0"/>
 <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5B0E31"/></marker></defs>
 <text x="48" y="78" font-size="40" font-weight="800" fill="#5B0E31">Design first. Then build fast, with guardrails.</text>
-<text x="48" y="114" font-size="20" fill="#5B0E31">In the frontier-AI era, code is cheap. The plan, the decisions and the gates are the product of engineering judgment.</text>
+<text x="48" y="114" font-size="20" fill="#5B0E31">Code is cheap now. The plan, the decisions and the gates are where the engineering judgment lives.</text>
 <rect x="48" y="170" width="177" height="180" rx="16" fill="#F5F8FF"/>
 <circle cx="80" cy="206" r="17" fill="#5B0E31"/>
 <text x="80" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">1</text>
@@ -14,7 +14,7 @@
 <circle cx="281" cy="206" r="17" fill="#5B0E31"/>
 <text x="281" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#F5F8FF">2</text>
 <text x="265" y="264" font-size="22" font-weight="800" fill="#5B0E31">Spec</text>
-<text x="265" y="296" font-size="15" fill="#5B0E31">v0.1 → v0.4 lean cut,</text>
+<text x="265" y="296" font-size="15" fill="#5B0E31">cut to a lean v0.4,</text>
 <text x="265" y="318" font-size="15" fill="#5B0E31">approved before code</text>
 <line x1="430" y1="260.0" x2="446" y2="260.0" stroke="#5B0E31" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="451" y="170" width="177" height="180" rx="16" fill="#A4F1CE"/>
@@ -41,9 +41,9 @@
 <rect x="1055" y="170" width="177" height="180" rx="16" fill="#5B0E31"/>
 <circle cx="1087" cy="206" r="17" fill="#A4F1CE"/>
 <text x="1087" y="212" font-size="17" font-weight="800" text-anchor="middle" fill="#5B0E31">6</text>
-<text x="1071" y="264" font-size="22" font-weight="800" fill="#A4F1CE">Build + gate</text>
-<text x="1071" y="296" font-size="15" fill="#A4F1CE">AI agents write code;</text>
-<text x="1071" y="318" font-size="15" fill="#A4F1CE">CI + review gate it</text>
+<text x="1071" y="264" font-size="22" font-weight="800" fill="#A4F1CE">Factory build</text>
+<text x="1071" y="296" font-size="15" fill="#A4F1CE">builder agent codes;</text>
+<text x="1071" y="318" font-size="15" fill="#A4F1CE">Sentinel, CI, human ok</text>
 <text x="249" y="156" font-size="14" font-weight="800" fill="#5B0E31" letter-spacing="1.5">THE THINKING, WRITTEN DOWN</text>
 <text x="1055" y="156" font-size="14" font-weight="800" fill="#5B0E31" letter-spacing="1.5">EVERY MERGE GATED</text>
 <rect x="48" y="384" width="1184" height="168" rx="16" fill="#5B0E31"/>

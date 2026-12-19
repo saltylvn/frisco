@@ -2,7 +2,7 @@
 
 ![Design first, then build fast with guardrails](images/design-first.svg)
 
-AI coding agents can write a working module in minutes. That makes code cheap, and it moves the real engineering upstream: knowing what to build, what to leave out, how it fails, and what has to be true before anything merges. Frisco treats planning and design as the main work, and every artifact of that thinking lives in this repo where you can read it.
+AI coding agents can write a working module in minutes, and in Frisco they do. That makes code cheap, and it moves the real engineering upstream: knowing what to build, what to leave out, how it fails, and what has to be true before anything merges. Frisco treats planning and design as the main work, and every artifact of that thinking lives in this repo where you can read it.
 
 ## 1. Start from the problem, not the stack
 
@@ -35,14 +35,31 @@ The spec also carries a **Not Doing** list (no autonomous CRM writes ever, no re
 
 [`roadmap.md`](roadmap.md) splits the build into M0 to M5. Each one is demoable on its own and ends with a check you can run, for example M2: *"10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once."* No milestone is "done" because it feels done.
 
-## 5. Small tickets, then gated builds
+## 5. Built by AI agents through the Factory
 
-The M0 and M1 design ([`design/m0-m1-walking-skeleton.md`](design/m0-m1-walking-skeleton.md)) breaks the work into 13 tickets, each marked **agent-ok** or **human** with its dependencies. Tool audits and API keys stay human; well-specified code goes to AI agents through a build pipeline. Every change then passes the same gates:
+Frisco's code is written by AI agents running in **the Factory**, Tyler's own agent system for building software. The Factory turns the plan into a production line with a human at every gate:
 
-1. One ticket, one branch, one pull request.
-2. CI on GitHub Actions runs lint, format and tests (`make check`) on every PR.
-3. Domain logic is pure functions with tests written first.
-4. Review before merge; agents never push to `main`.
+```mermaid
+flowchart LR
+    T[Ticket<br/>agent-ok, with a done-check] --> B[Builder agent<br/>branch + PR]
+    B --> CI[CI<br/>lint, format, tests]
+    CI --> S[Sentinel agent<br/>reviews the PR]
+    S --> H[Tyler<br/>approves and merges]
+    H --> M[(main)]
+
+    classDef agent fill:#A4F1CE,stroke:#5B0E31,color:#5B0E31
+    classDef human fill:#5B0E31,stroke:#5B0E31,color:#A4F1CE
+    class B,S agent
+    class H human
+```
+
+- **Tickets first.** The M0 and M1 design ([`design/m0-m1-walking-skeleton.md`](design/m0-m1-walking-skeleton.md)) breaks the work into 13 tickets, each marked **agent-ok** or **human** with its dependencies. Tool audits and API keys stay human; well-specified code goes to the agents.
+- **A builder agent writes the code.** It picks up one ticket, opens one branch and one pull request, and follows the repo's rules (pure domain functions, tests first, no secrets). The package scaffold, the quote verifier, the stereo merge and the golden call were all opened by `factory-builder-agent`, and the Postgres layer and MEDDICC scoring are in review the same way.
+- **A sentinel agent reviews it.** `factory-sentinel-agent` reviews each builder PR before a person looks at it.
+- **CI gates it.** GitHub Actions runs `make check` (ruff lint, format check, pytest) on every PR.
+- **A human merges it.** Agents never push to `main`. Tyler reads, approves and merges every PR.
+
+The result is agent speed with engineering discipline: the agents do the typing, and the spec, the tickets and the gates decide what ships.
 
 ## 6. Six questions before any change
 

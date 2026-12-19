@@ -40,7 +40,7 @@ How it works is in [`architecture.md`](architecture.md).
 
 ## What it proves about the engineering behind it
 
-Frisco turns how deals are actually run (MEDDICC, stage hygiene, at-risk rules) into a reliable system that connects call audio, a language model, Slack and HubSpot. That is GTM engineering: revenue process knowledge and production automation in one build. Under the hood it exercises Docker, Kubernetes, KEDA autoscaling, RabbitMQ with retries and dead letters, Helm, Prometheus and Grafana, and AI evals with a golden set in CI. And it was designed before it was built: see [`how-its-built.md`](how-its-built.md).
+Frisco turns how deals are actually run (MEDDICC, stage hygiene, at-risk rules) into a reliable system that connects call audio, a language model, Slack and HubSpot. That is GTM engineering: revenue process knowledge and production automation in one build. Under the hood it exercises Docker, Kubernetes, KEDA autoscaling, RabbitMQ with retries and dead letters, Helm, Prometheus and Grafana, and AI evals with a golden set in CI. It was designed before it was built, and built by AI agents in Tyler's Factory under human review: see [`how-its-built.md`](how-its-built.md).
 
 ## Out of scope, on purpose
 

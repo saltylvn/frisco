@@ -18,7 +18,7 @@ Reps stop doing data entry. Managers coach from quotes, not gut feel. RevOps get
 
 ![Design first, then build fast with guardrails](docs/images/design-first.svg)
 
-With AI agents writing the code, the engineering that matters is the plan: what to build, what to cut, how it fails, and what must pass before anything merges. Frisco's spec was cut to a lean v0.4 before any product code, every decision is logged with the road not taken, and every change ships as a small ticket through CI and review. **[How it's built →](docs/how-its-built.md)**
+With AI agents writing the code, the engineering that matters is the plan: what to build, what to cut, how it fails, and what must pass before anything merges. Frisco's spec was cut to a lean v0.4 before any product code, every decision is logged with the road not taken, and the code is written by AI agents in **the Factory**, Tyler's own agent build system: a builder agent turns each small ticket into a pull request, CI tests it, a sentinel agent reviews it, and Tyler approves and merges every one. **[How it's built →](docs/how-its-built.md)**
 
 ## Architecture at a glance
 
