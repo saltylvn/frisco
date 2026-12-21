@@ -9,7 +9,7 @@
 
 Sources: `frisco-proof-visuals.html` for the current pair (uses the site's own fonts in `site/fonts/`), `frisco-visuals.html` (`?v=social` or `?v=project`) for the two engineering images, `og-demo.html` for the demo-site card. Re-render with `node docs/brand/render.js` (Playwright).
 
-Brand colors only (periwinkle and mint lead, burgundy and amber), no logo wordmark or silhouette. The diagram is the v0.4 target architecture from `docs/spec.md`; the "built so far" box and milestone chips say what exists today. Update them as milestones land.
+The current pair uses the dark site palette and the script wordmark (no silhouette). The architecture images show the v0.4 target architecture from `docs/spec.md`; the "built so far" box and milestone chips say what exists today. Update them as milestones land.
 
 ## Wordmark
 
