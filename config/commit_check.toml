@@ -1,0 +1,23 @@
+# Commit check: which open deals the manager's forecast-call list covers, and how old evidence may be.
+
+# Forecast categories that count (compared case-insensitively, ignoring spaces, "_" and "-").
+forecast_categories = ["commit", "bestcase"]
+
+# Used only when no open deal carries a forecast category (the team does not use it).
+# Deals count when their stage is at or past min_stage and the close date is in the current
+# calendar quarter. Stage ids are HubSpot's default pipeline, earliest to latest; keep in step
+# with config/risk.toml.
+[fallback]
+stages = [
+    "appointmentscheduled",
+    "qualifiedtobuy",
+    "presentationscheduled",
+    "decisionmakerboughtin",
+    "contractsent",
+    "closedwon",
+]
+min_stage = "decisionmakerboughtin"
+
+[evidence]
+# A deal with no verified evidence newer than this many days gets a finding.
+max_age_days = 21
