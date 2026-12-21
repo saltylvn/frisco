@@ -1,0 +1,20 @@
+# Daily pipeline nudge: when a lead or deal needs a seller's attention.
+
+[leads]
+# An inbound lead with no reply after this many minutes is a finding.
+first_reply_minutes = 30
+# A good-fit lead untouched for more than this many days is a finding.
+untouched_days = 14
+
+[deals]
+# Later-stage deals (at or past this stage) need the economic buyer heard on a call.
+# Stage ids are HubSpot's default pipeline, earliest to latest; keep in step with config/risk.toml.
+economic_buyer_from_stage = "presentationscheduled"
+stages = [
+    "appointmentscheduled",
+    "qualifiedtobuy",
+    "presentationscheduled",
+    "decisionmakerboughtin",
+    "contractsent",
+    "closedwon",
+]
