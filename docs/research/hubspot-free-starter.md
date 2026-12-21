@@ -38,7 +38,7 @@ Three items are unconfirmed (see Open questions). Confirm them before GH-301.
 | Limit | Free | Starter |
 |---|---|---|
 | Custom pipelines | 0 (default only) | 15 |
-| Contacts | 1,000 cap | not capped by this limit |
+| Contacts | 1,000 cap | not found |
 | Associations per record | 10,000 | 250,000 |
 
 - Sources: HubSpot Products & Services Catalog, Technical Limits, https://legal.hubspot.com/hubspot-product-and-services-catalog/technical-limits (scraped 2026-12-21); custom pipelines by tier, https://knowledge.hubspot.com/object-settings/set-up-and-customize-pipelines (Context7, 2026-12-21).
