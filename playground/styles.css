@@ -1,5 +1,6 @@
 /* Frisco design tokens, shared with site/index.html. Dark is the signature theme; light follows the system. */
-@font-face { font-family: Archivo; src: url(fonts/archivo-var.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter-var.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-var.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Source Code Pro"; src: url(fonts/source-code-pro-var.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
 :root {
   color-scheme: light dark;
@@ -20,7 +21,7 @@
   --amber: light-dark(#86600F, #E9B949); --amber-soft: light-dark(#F7EED9, #33240E);
   --radius: 12px;
   --mono: "Source Code Pro", ui-monospace, Menlo, monospace;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
 }
@@ -28,7 +29,7 @@
 body { margin: 0; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 code, pre, textarea#transcript { font-family: var(--mono); }
 a { color: var(--burg); }
-h1, h2, h3 { font-stretch: 108%; letter-spacing: -.01em; }
+h1, h2, h3 { font-family: Manrope, Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -.02em; }
 
 .top {
   padding: calc(20px + env(safe-area-inset-top)) 28px 0;
@@ -38,7 +39,7 @@ h1, h2, h3 { font-stretch: 108%; letter-spacing: -.01em; }
 .top h1 { margin: 0; font-size: 1.6rem; }
 .brandline { display: flex; align-items: flex-end; gap: 12px; }
 .brandline .logo { display: block; height: 40px; width: auto; color: var(--burg); }
-.brandline span { line-height: 1; padding-bottom: 4px; font-stretch: 118%; font-weight: 800; letter-spacing: -.03em; }
+.brandline span { line-height: 1; padding-bottom: 4px; font-family: Manrope, Inter, sans-serif; font-weight: 800; letter-spacing: -.03em; }
 .sub { margin: 6px 0 0; color: var(--muted); }
 .tabs { display: flex; gap: 4px; margin-top: 18px; flex-wrap: wrap; }
 .tab {
