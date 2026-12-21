@@ -17,11 +17,12 @@
 <meta name="twitter:image" content="https://frisco-demo-sigma.vercel.app/og.png">
 <meta name="claude:search" content="Frisco, a sales call assistant for HubSpot and Slack teams. Shows how a call becomes evidence-backed CRM updates approved in Slack, what each sales role gets, which tools it works with or replaces, a time-back calculator, a 30-day rollout and an interactive walkthrough of one scripted call. Periwinkle, mint and burgundy product page.">
 <script>try{const t=localStorage.getItem("frisco-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Frisco design tokens. Dark is the signature theme; light follows the system and can be pinned.
    Colour by meaning: brand (periwinkle), ev (mint: verified buyer evidence, good), bad, warn (amber), wine (burgundy). */
-@font-face{font-family:Archivo;src:url(fonts/archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(fonts/manrope-var.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Source Code Pro";src:url(fonts/source-code-pro-var.woff2) format("woff2");font-weight:200 900;font-display:swap}
 :root{color-scheme:light dark;
 --peri:#799FF0;--wine:#5B0E31;--mint:#A4F1CE;--amber:#86600F;
@@ -39,11 +40,12 @@
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--canvas);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{margin:0;font-weight:800;text-wrap:balance}
-h1{font-size:clamp(40px,5.5vw,92px);line-height:.95;font-stretch:118%;letter-spacing:-.035em;max-width:17ch}
-h2{font-size:clamp(32px,4.4vw,60px);line-height:1;font-stretch:112%;letter-spacing:-.028em;max-width:16ch}
-h3{font-size:19px;line-height:1.2;font-weight:700;font-stretch:104%;letter-spacing:-.005em}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;font-optical-sizing:auto;font-feature-settings:"cv11","ss01";overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:Manrope,Inter,system-ui,sans-serif;font-weight:600;text-wrap:balance}
+h1 .m,h2 .m{color:var(--mute)}
+h1{font-size:clamp(34px,4vw,56px);line-height:1.08;letter-spacing:-.035em;max-width:24ch}
+h2{font-size:clamp(26px,2.9vw,40px);line-height:1.15;letter-spacing:-.028em;max-width:30ch}
+h3{font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.012em}
 p{margin:.5em 0}
 a{color:var(--brand);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
@@ -57,10 +59,8 @@ q{quotes:"\201C" "\201D"}
 .wrap>*{grid-column:1/-1}
 main>.band:not(.roles,.cluster)+.band:not(.roles,.cluster){padding-top:0}
 main>.band:not(.roles,.cluster)+.band:not(.roles,.cluster)>.wrap{border-top:1px solid var(--line);padding-top:clamp(44px,5vw,80px)}
-.wrap>h2:has(+.intro),.wrap>h2:has(+.lead){grid-column:1/8;align-self:start}
-.wrap>h2+.intro,.wrap>h2+.lead{grid-column:8/-1;align-self:start;margin:.35em 0 0}
-@media(max-width:900px){.wrap>h2:has(+.intro),.wrap>h2:has(+.lead),.wrap>h2+.intro,.wrap>h2+.lead{grid-column:1/-1}.wrap>h2+.intro,.wrap>h2+.lead{margin-top:16px}}
-.intro,.lead{color:var(--mute);max-width:40em;font-size:18px}
+.wrap>h2+.intro,.wrap>h2+.lead{margin-top:14px}
+.intro,.lead{color:var(--mute);max-width:44em;font-size:17px}
 .fine{font-size:14px;color:var(--mute)}
 .roles{background:var(--surface);border-block:1px solid var(--line)}
 
@@ -182,7 +182,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;width:100%;padding:
 .rail{list-style:none;margin:clamp(32px,4vw,56px) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;counter-reset:s;border-top:1px solid var(--line-2)}
 .rail li{counter-increment:s;padding:22px clamp(12px,1.6vw,22px) 4px 0;position:relative}
 .rail li+li{padding-left:clamp(12px,1.6vw,22px);border-left:1px solid var(--line)}
-.rail li::before{content:counter(s);display:block;font:600 clamp(40px,4.4vw,64px)/1 Archivo;font-stretch:125%;letter-spacing:-.04em;color:var(--brand);margin-bottom:16px}
+.rail li::before{content:counter(s);display:block;font:500 clamp(32px,3.2vw,44px)/1 Manrope;letter-spacing:-.04em;color:var(--brand);margin-bottom:16px}
 .rail b{display:block;font-size:18px;font-stretch:106%;margin-bottom:6px}
 .rail p{font-size:15px;color:var(--mute);margin:0}
 .rail .tool{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink)}
@@ -351,33 +351,21 @@ label.opt input{width:22px;height:22px;accent-color:var(--peri)}
 .pc span{font-size:15px;color:var(--mute)}
 @media(max-width:900px){.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc+.pc{padding:16px 12px 16px 0;border-left:0;border-bottom:1px solid var(--line)}}
 
-/* scaling simulation: the one periwinkle band */
-.cluster{background:var(--peri);color:var(--wine)}
-.cluster h2{color:var(--wine)}
-.cluster .wrap>p{color:#3A0820;max-width:46em;grid-column:1/9}
-@media(max-width:900px){.cluster .wrap>p{grid-column:1/-1}}
-@media(max-width:600px){.cost td:first-child{white-space:normal}.cost td,.cost th{padding-right:10px}.cost td:first-child{font-size:15px}}
-.cluster a{color:var(--wine)}
-.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:clamp(28px,3vw,44px) 0 24px;border-top:1px solid rgba(91,14,49,.35)}
+/* scaling simulation */
+.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:24px 0 20px}
 .kgrid .k{padding:18px 18px 0 0}
-.kgrid .k+.k{padding-left:18px;border-left:1px solid rgba(91,14,49,.25)}
-.kgrid .v{font-family:var(--mono);font-size:clamp(48px,6vw,88px);font-weight:600;letter-spacing:-.05em;line-height:1;color:var(--wine);font-variant-numeric:tabular-nums}
-.kgrid .l{font-size:14px;color:#3A0820;margin-top:8px}
-@media(max-width:720px){.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kgrid .k,.kgrid .k+.k{padding:14px 12px 14px 0;border-left:0}}
+.kgrid .k+.k{padding-left:18px}
+.kgrid .v{font-size:clamp(40px,5vw,72px);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.kgrid .l{font-size:14px;margin-top:8px}
+@media(max-width:720px){.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kgrid .k,.kgrid .k+.k{padding:14px 12px 14px 0;border-left:0!important}}
 .lane{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:center;margin:10px 0}
-.lane .lb{font:500 13px var(--mono);color:#3A0820}
+.lane .lb{font:500 13px var(--mono)}
 .slots{display:flex;flex-wrap:wrap;gap:4px;min-height:24px}
-.slots i{width:16px;height:22px;border-radius:4px;background:rgba(91,14,49,.45)}
-.slots i.job{width:46px;background:var(--wine)}
-.slots i.done{background:var(--mint)}
-.cluster button{background:var(--wine);border-color:var(--wine);color:#fff}
-.cluster button:hover{background:#74173F}
-.cluster button.ghost{background:transparent;color:var(--wine);border-color:var(--wine)}
-.cluster #slog{color:var(--wine);font-weight:600}
-.cluster .simnote{font-size:13px;color:#3A0820}
+.slots i{width:16px;height:22px;border-radius:4px}
+.slots i.job{width:46px}
+.simnote{font-size:13px}
+.scale .acts{margin-top:16px}
 .chart{width:100%;height:120px;display:block;margin-top:16px}
-.cluster .acts{margin-top:16px}
-.cluster :focus-visible{outline-color:var(--wine)}
 
 /* trust */
 .guard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
@@ -390,38 +378,174 @@ footer .wrap{row-gap:28px}
 footer .big-wm{grid-column:1/-1;color:var(--brand);line-height:0}
 footer .big-wm svg{width:100%;height:auto;display:block}
 footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:15px;color:var(--mute)}
+/* ---- second pass: product window, bento, proof band, engineering band, final CTA, sitemap ---- */
+.band{padding:clamp(64px,8vw,120px) var(--gut)}
+.top nav{gap:26px;font-size:14px;font-weight:500}
+.top nav a{color:var(--mute)}
+.top nav a:hover{color:var(--ink)}
+.bar{gap:24px}
+.wm{margin-right:0}
+.top nav{margin:0 auto}
+.right{display:flex;gap:10px;align-items:center;flex:none}
+.gh{font-size:14px;font-weight:500;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line-2)}
+.gh:hover{background:var(--raise)}
+.top .go{font-size:14px;min-height:36px}
+.theme{min-height:36px;width:36px}
+@media(max-width:1180px){.gh.opt{display:none}}
+@media(max-width:860px){.top nav{margin:0 calc(-1*var(--gut))}}
+
+.hero{padding:clamp(56px,8vw,120px) var(--gut) clamp(40px,5vw,72px)}
+.hero h1{grid-column:1/-1}
+.hero .cta{grid-column:1/-1;justify-content:flex-start;align-items:center;margin-top:32px}
+.hero .cta .fine{margin-left:8px}
+.window{grid-column:1/-1;margin-top:clamp(40px,5vw,72px);border:1px solid var(--line-2);border-radius:16px;background:var(--surface);overflow:hidden;position:relative}
+.window::before{content:"";position:absolute;inset:-1px -1px auto;height:280px;background:radial-gradient(60% 100% at 30% 0%,color-mix(in srgb,var(--peri) 16%,transparent),transparent 70%);pointer-events:none}
+.chrome{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);position:relative}
+.chrome .dots{display:flex;gap:6px}.chrome .dots i{width:10px;height:10px;border-radius:50%;background:var(--line-2)}
+.chrome .ttl{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.chrome .ttl b{color:var(--ink);font-weight:600}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);position:relative}
+.pane-call{padding:clamp(14px,2vw,24px);border-right:1px solid var(--line)}
+.pane-card{padding:clamp(14px,2vw,24px);background:var(--canvas)}
+.pane-call .call{border:0;background:transparent;padding:0}
+.pane-call .call .cap{display:none}
+@media(max-width:980px){.panes{grid-template-columns:minmax(0,1fr)}.pane-call{border-right:0;border-bottom:1px solid var(--line)}}
+.fits{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;margin-top:36px;color:var(--mute);font-size:14px}
+.fits ul{display:flex;flex-wrap:wrap;gap:10px 30px;list-style:none;margin:0;padding:0}
+.fits li{font-family:Manrope,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.01em;color:light-dark(#7A6A73,#A8949F)}
+
+.fixes>div{border-top:1px solid var(--line-2)}
+.fixes h3{font-size:18px}
+
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:clamp(32px,4vw,56px)}
+.cell{background:var(--surface);display:flex;flex-direction:column;min-height:360px}
+.cell.w2{grid-column:span 2}
+.cell .cap{padding:20px 22px 22px;margin-top:auto}
+.cell .cap h3{font-size:16px;display:inline;margin-right:.3em}
+.cell .cap p{display:inline;color:var(--mute);font-size:15px;margin:0}
+.cell .cap .st{display:flex;width:max-content;margin-top:12px}
+.mock{margin:22px 22px 0;border:1px solid var(--line);border-radius:12px;background:var(--canvas);padding:14px;font-size:13px;line-height:1.45;flex:1}
+.mock .mh{display:flex;gap:8px;align-items:baseline;margin-bottom:10px}
+.mock .mh b{font-size:13px}.mock .mh small{color:var(--mute)}
+.mock .av{width:20px;height:20px;border-radius:6px;background:var(--wine);color:var(--mint);display:inline-grid;place-items:center;font-size:11px;font-weight:800;align-self:center}
+.mrow-s{display:grid;grid-template-columns:18px 110px minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.mrow-s .ck{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line-2);margin-top:2px}
+.mrow-s .ck.on{background:var(--ev);border-color:var(--ev)}
+.mrow-s .k{color:var(--mute)}.mrow-s .v{color:var(--ev);font-weight:600}
+.mrow-s q{grid-column:3;color:var(--mute);font-size:12px}
+.mb{display:flex;gap:6px;margin-top:10px}
+.mb .b{font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid var(--line-2)}
+.mb .b.ok{background:var(--ev);border-color:var(--ev);color:light-dark(#fff,#0E2E21)}.mb .b.no{color:var(--bad);border-color:var(--bad)}
+.m-note ul,.m-acct ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.m-note li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.m-note time{color:var(--mute);font-size:12px}
+.m-note q{color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;flex:none;vertical-align:middle}
+.dot.ok{background:var(--ev)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+.alert{display:flex;gap:4px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.alert .dot{margin-top:6px}.alert p{margin:2px 0 0;color:var(--mute)}
+.m-commit table{width:100%;border-collapse:collapse}
+.m-commit td{padding:9px 8px 9px 0;border-top:1px solid var(--line);vertical-align:top}
+.m-commit td:nth-child(2){color:var(--mute);white-space:nowrap}
+.m-acct .tier{display:flex;gap:10px;align-items:baseline;margin-bottom:10px}
+.m-acct .tier .num:first-child{font-size:28px;font-weight:600;color:var(--ev)}
+.m-acct .tier .num:last-child{color:var(--mute)}
+.m-term pre{margin:0;font:12.5px/1.8 var(--mono);white-space:pre-wrap;color:var(--mute)}
+.m-term .p{color:var(--brand)}.m-term .c{color:var(--ink)}
+@media(max-width:900px){.bento{grid-template-columns:minmax(0,1fr)}.cell.w2{grid-column:auto}.cell{min-height:0}.mrow-s{grid-template-columns:18px minmax(0,1fr)}.mrow-s .v,.mrow-s q{grid-column:2}}
+
+.proof .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:clamp(32px,4vw,56px) 0 18px}
+.proof .stats>div{padding:0 20px 0 0}
+.proof .stats>div+div{padding-left:20px;border-left:1px solid var(--line)}
+.proof dt{font-family:Manrope,sans-serif;font-size:clamp(40px,4.6vw,64px);font-weight:500;letter-spacing:-.04em;line-height:1;color:var(--ink)}
+.proof dd{margin:10px 0 0;color:var(--mute);font-size:15px;max-width:22em}
+@media(max-width:820px){.proof .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}.proof .stats>div:nth-child(3){padding-left:0;border-left:0}}
+
+.legend{margin-top:16px}
+.rail{border-top:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;gap:1px;background:var(--line)}
+.rail li,.rail li+li{background:var(--surface);padding:22px;border-left:0}
+@media(max-width:900px){.rail li,.rail li+li{border-bottom:0}}
+
+/* engineering band: always dark, like a developer section */
+.eng{color-scheme:dark;background:#0F040B;color:var(--ink);border-block:1px solid #2A1020;position:relative;overflow:hidden}
+.eng::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(70% 60% at 50% 0%,#000,transparent);pointer-events:none}
+.eng .wrap{position:relative}
+.eng .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.eng .cta a,.final .cta a{display:inline-flex;align-items:center;min-height:44px;padding:8px 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line-2);color:var(--ink)}
+.eng .cta a.main,.final .cta a.main{background:var(--peri);border-color:var(--peri);color:var(--on-brand)}
+.eng-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:32px}
+.panel-e{background:var(--surface);padding:24px}
+.panel-e p{color:var(--mute);font-size:15px}
+.code{font:13px/1.7 var(--mono);background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0 0;overflow-x:auto;color:var(--ink)}
+.code .c{color:var(--mute)}.code .s{color:var(--mint)}.code .n{color:var(--peri)}
+.evals{list-style:none;margin:16px 0 0;padding:0}
+.evals li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+@media(max-width:820px){.eng-grid{grid-template-columns:minmax(0,1fr)}}
+.eng .pieces{border-top:0;margin-top:32px}
+.scale{margin-top:clamp(40px,5vw,72px);border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:clamp(18px,3vw,32px)}
+.scale h3{font-size:20px}
+.scale .kgrid{border-top:1px solid var(--line)}
+.scale .kgrid .k+.k{border-left:1px solid var(--line)}
+.scale .kgrid .v{color:var(--ink);font-family:Manrope,sans-serif;font-weight:500}
+.scale .kgrid .l,.scale .lane .lb,.scale .simnote{color:var(--mute)}
+.scale .slots i{background:color-mix(in srgb,var(--peri) 45%,transparent)}
+.scale .slots i.job{background:var(--peri)}
+.scale .slots i.done{background:var(--mint)}
+.scale button{background:var(--peri);border-color:var(--peri);color:var(--on-brand)}
+.scale button.ghost{background:transparent;color:var(--ink);border-color:var(--line-2)}
+.scale #slog{color:var(--ink);font-weight:500}
+.scale :focus-visible{outline-color:var(--peri)}
+
+.final{text-align:left}
+.final .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:40px}
+.next a{background:var(--surface);padding:24px;text-decoration:none;color:var(--ink)}
+.next a:hover{background:var(--raise)}
+.next p{color:var(--mute);font-size:15px;margin:6px 0 0}
+@media(max-width:820px){.next{grid-template-columns:minmax(0,1fr)}}
+
+footer{padding-top:clamp(48px,6vw,88px)}
+.sitemap{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.sitemap h3{font-size:14px;margin-bottom:12px}
+.sitemap a{display:block;color:var(--mute);text-decoration:none;font-size:14px;padding:4px 0}
+.sitemap a:hover{color:var(--ink)}
+@media(max-width:700px){.sitemap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer .big-wm{opacity:.9;margin-top:24px}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-
 <header class="top">
   <div class="bar">
     <a class="wm" href="#" aria-label="Frisco, back to top"><svg class="logo" viewBox="0 0 560 201" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M157.8 200.1C146.4 196.4 142.6 184.1 149.2 171.8C153.8 163.1 159.0 157.8 169.0 151.5C178.1 145.8 180.4 143.1 175.2 144.5C165.1 147.2 153.1 147.8 149.0 145.7C145.2 143.8 144.3 140.0 146.4 134.7C150.9 122.9 168.9 105.0 183.8 97.5C189.7 94.5 191.6 94.7 193.0 98.5C194.3 102.0 193.2 104.3 185.8 113.0C177.5 122.9 174.8 126.8 175.9 127.5C176.9 128.1 193.2 123.2 194.0 122.0C194.8 120.9 204.1 118.0 206.9 118.0C210.5 118.1 213.5 120.0 216.5 124.0C221.0 130.2 220.8 130.6 201.9 154.7C185.9 175.1 184.2 178.5 191.1 176.1C196.4 174.3 199.0 174.7 199.0 177.3C199.0 183.8 191.8 191.2 180.2 196.7C172.5 200.4 163.2 201.8 157.8 200.1ZM210.6 195.9C206.2 192.1 205.3 188.0 207.0 179.7C208.6 171.5 212.0 164.6 218.7 155.8C228.9 142.3 240.2 132.0 251.5 125.5C254.2 123.9 256.7 122.3 257.0 121.8C258.0 120.5 266.1 118.0 269.7 118.0C274.5 118.0 276.8 119.5 278.5 123.7C280.9 129.5 280.4 134.0 276.4 140.5C264.4 160.5 238.7 189.7 226.5 197.2C224.7 198.3 221.6 199.0 218.8 199.0C214.9 199.0 213.4 198.4 210.6 195.9ZM19.3 196.8C16.0 195.2 15.7 193.1 18.1 187.1C20.5 181.2 22.5 178.3 40.8 155.2C47.0 147.3 51.8 140.5 51.5 140.0C51.2 139.6 48.4 139.8 45.2 140.5C42.1 141.3 34.6 143.0 28.7 144.4C22.7 145.8 16.0 147.0 13.7 147.0C8.4 147.0 3.8 144.2 1.7 139.7C-1.9 132.2 0.4 128.0 10.1 124.6C13.1 123.5 15.7 122.3 16.0 121.9C16.3 121.6 30.2 117.3 47.0 112.6C63.8 107.8 78.8 103.4 80.4 102.8C81.9 102.2 86.8 97.6 91.2 92.6C99.2 83.4 101.9 79.5 100.7 78.4C100.4 78.0 93.1 78.5 84.6 79.5C64.6 81.8 56.4 81.3 47.6 77.2C39.8 73.6 30.5 65.2 27.9 59.5C25.1 53.3 25.4 46.3 28.8 40.9C36.9 28.3 65.1 9.0 75.4 9.0C84.0 9.0 83.9 13.5 75.2 20.6C68.3 26.2 67.0 28.0 70.1 28.0C71.3 28.0 85.6 24.4 101.9 20.1C156.5 5.4 180.7 0.6 201.0 0.6C214.5 0.5 214.5 0.5 222.1 4.1C226.2 6.1 231.3 9.2 233.5 11.1C238.2 15.2 243.0 22.6 243.0 25.6C243.0 31.3 227.1 39.1 192.0 50.6C177.4 55.4 165.3 59.6 165.0 60.0C164.3 61.0 136.7 69.7 130.0 71.0C119.1 73.2 120.0 72.6 120.6 77.3C121.1 81.2 120.8 81.9 115.4 88.5C109.9 95.2 109.8 95.5 112.1 95.9C113.4 96.0 123.1 95.2 133.6 94.0C144.4 92.7 154.2 92.0 156.3 92.4C162.5 93.6 166.6 100.9 163.6 105.5C161.0 109.4 155.5 111.6 135.8 116.6C125.8 119.1 117.3 121.5 117.0 121.9C116.7 122.3 110.2 124.1 102.5 125.9C94.8 127.8 86.9 129.9 85.0 130.7C82.3 131.8 77.0 137.7 61.8 156.8C50.9 170.4 40.8 183.3 39.2 185.5C31.8 195.8 25.1 199.6 19.3 196.8ZM455.2 197.2C451.5 196.0 446.4 191.4 444.6 187.5C443.6 185.4 442.6 180.2 442.3 175.0C442.0 170.0 441.6 166.0 441.5 166.0C440.8 166.0 411.3 182.1 410.1 183.1C408.3 184.7 391.1 192.2 382.7 195.0C369.2 199.6 355.9 195.5 350.9 185.2C346.6 176.5 350.0 162.3 359.2 150.1C364.8 142.7 374.5 133.1 381.9 127.7C385.2 125.2 388.7 122.5 389.6 121.6C392.2 118.9 408.9 111.3 416.0 109.5C420.6 108.3 425.0 107.9 431.0 108.3C451.0 109.4 457.3 118.3 449.0 133.8C442.9 145.4 426.7 157.4 420.3 155.3C418.8 154.8 417.4 153.7 417.2 152.8C417.0 152.0 420.7 147.9 425.5 143.6C430.2 139.3 434.0 135.4 434.0 134.9C434.0 133.0 428.3 134.1 423.5 136.9C406.7 146.7 386.6 171.2 391.0 176.5C392.8 178.7 398.6 178.3 403.9 175.6C409.7 172.7 440.9 155.2 443.4 153.4C444.4 152.7 447.7 148.3 450.9 143.6C454.0 138.9 460.3 131.2 465.0 126.5C471.9 119.4 475.0 117.1 482.5 113.4C497.4 106.1 508.2 104.4 518.9 107.6C521.7 108.4 525.5 110.4 527.3 111.9C530.0 114.3 530.4 115.4 530.3 119.0C530.1 123.7 529.0 125.5 524.8 127.6C521.3 129.4 521.2 132.3 524.5 135.5C527.8 138.9 530.9 138.7 543.9 134.5C549.8 132.6 555.6 131.0 556.7 131.0C559.3 131.0 560.5 133.7 558.8 135.7C555.5 139.7 535.9 146.0 526.8 146.0C520.3 146.0 521.2 145.1 512.4 159.5C495.7 186.6 482.8 197.1 465.5 197.6C461.1 197.8 456.5 197.6 455.2 197.2ZM284.0 193.5C276.0 189.3 270.0 181.0 271.4 175.7C272.1 172.6 276.7 170.6 291.3 166.9C313.4 161.4 320.0 158.6 317.3 155.9C316.7 155.3 312.8 154.0 308.5 152.9C293.7 149.3 288.0 144.1 288.0 134.5C288.0 130.6 288.6 128.4 290.5 125.6C291.9 123.6 293.0 121.5 293.0 121.0C293.0 119.1 307.4 110.0 315.2 107.0C341.2 97.1 368.4 100.7 373.0 114.6C374.4 118.8 372.9 124.8 369.5 128.9C362.2 137.5 339.0 146.4 339.0 140.5C339.0 139.7 343.0 137.0 348.0 134.4C352.9 131.9 357.0 129.4 357.0 129.0C357.0 124.2 320.6 133.8 312.8 140.8C311.8 141.6 311.0 142.7 311.0 143.1C311.0 144.0 318.6 145.5 327.5 146.5C339.0 147.8 345.0 153.1 345.8 162.7C346.1 165.6 345.7 169.3 345.0 170.9C343.2 175.4 331.8 185.5 324.7 188.9C310.4 196.0 292.5 198.0 284.0 193.5ZM481.9 178.9C486.6 177.2 505.3 156.2 509.0 148.4C512.7 140.7 512.9 138.0 509.7 138.0C503.2 138.0 483.2 156.5 478.0 167.4C475.1 173.7 475.0 174.1 476.5 177.0C477.3 178.6 478.2 180.0 478.4 180.0C478.6 180.0 480.1 179.5 481.9 178.9ZM277.9 105.9C271.0 98.5 276.4 83.6 288.4 76.5C298.5 70.6 309.9 71.0 312.6 77.5C314.5 82.1 314.4 83.6 311.6 89.6C308.2 96.9 302.8 102.4 295.8 106.0C287.4 110.1 281.9 110.1 277.9 105.9Z"/></svg></a>
     <nav aria-label="Sections">
+      <a href="#product">Product</a>
       <a href="#how">How it works</a>
-      <a href="#team">Your team</a>
-      <a href="#stack" class="opt">Your stack</a>
-      <a href="#alternatives">Alternatives</a>
-      <a href="#value">Time back</a>
-      <a href="#rollout" class="opt">Rollout</a>
+      <a href="#team">Teams</a>
+      <a href="#value">Value</a>
+      <a href="#built">Engineering</a>
+      <a href="#status" class="opt">Roadmap</a>
     </nav>
-    <button class="theme ghost" id="theme" type="button" aria-label="Theme: match system"></button>
-    <a class="go" href="#demo">Try a call</a>
+    <div class="right">
+      <button class="theme ghost" id="theme" type="button" aria-label="Theme: match system"></button>
+      <a class="gh opt" href="https://github.com/saltylvn/frisco">GitHub</a>
+      <a class="go" href="#demo">Try a call</a>
+    </div>
   </div>
 </header>
 
-<section class="band hero" aria-labelledby="h1">
+<section class="hero" aria-labelledby="h1">
   <div class="wrap">
-    <h1 id="h1">Every CRM update comes with the buyer's own words.</h1>
-    <p class="intro">Frisco turns each sales call into HubSpot changes the deal owner approves in Slack, and each change shows the quote that proves it. Reps stop typing up calls, managers see real deal risk, and RevOps gets pipeline data it can trust.</p>
+    <h1 id="h1">Every CRM update, backed by the buyer's own words. <span class="m">Frisco turns sales calls into HubSpot changes reps approve in Slack.</span></h1>
     <div class="cta">
       <a class="main" href="#demo">Try a call</a>
       <a href="#how">See how it works</a>
+      <span class="fine">Scripted demo calls with fictional companies. No real customer audio.</span>
     </div>
-    <div class="stage-h">
-      <div>
-      <figure class="call" aria-labelledby="call-cap">
+    <div class="window" aria-label="Frisco on one call">
+      <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl"><b>Halvorsen Freight</b><span>Discovery call</span><span class="num">HS-20417</span><span>Stereo, 1 min 24 s</span></span></div>
+      <div class="panes">
+        <div class="pane-call"><figure class="call" aria-labelledby="call-cap">
         <div class="cap" id="call-cap"><span><b>Halvorsen Freight</b>, discovery call</span><span>Stereo recording, 1 min 24 s</span></div>
         <div class="wavebox">
           <span class="who rep">Jordan, rep</span>
@@ -429,27 +553,118 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
           <span class="who buy">Priya, buyer</span>
         </div>
         <div class="found" id="found" aria-live="polite"></div>
-      </figure>
-      <p class="note hint">Frisco is being built in the open on <a href="https://github.com/saltylvn/frisco">GitHub</a>. Everything on this page runs on a scripted demo call with fictional companies; no real customer audio.</p>
-      </div>
-      <div>
-        <div class="rc" id="rc" aria-label="Example Slack card from Frisco">
+      </figure></div>
+        <div class="pane-card"><div class="rc" id="rc" aria-label="Example Slack card from Frisco">
           <div class="hd"><span class="av" aria-hidden="true">F</span><div><b>Frisco</b><small>App message to Jordan Reyes, 4 minutes after the call</small></div></div>
           <div class="deal"><b>Halvorsen Freight</b>, discovery call. Tap a change to see where the buyer said it.</div>
           <ul id="rcl"></ul>
           <div id="rca"></div>
         </div>
-        <p class="hint">The last row is on purpose: the model offered a quote that isn't in the call, so Frisco left that change out.</p>
+          <p class="hint">The last row is on purpose: the model offered a quote that isn't in the call, so Frisco left that change out.</p>
+        </div>
       </div>
+    </div>
+    <div class="fits" aria-label="Works with">
+      <span class="lbl">Works with the stack a mid-size sales team already runs</span>
+      <ul><li>HubSpot</li><li>Slack</li><li>Zoom recordings</li><li>Whisper</li><li>Postgres</li><li>RabbitMQ</li><li>Kubernetes</li></ul>
     </div>
   </div>
 </section>
 
 <main>
+<section class="band" id="why" aria-labelledby="why-h">
+  <div class="wrap">
+    <h2 id="why-h">Pipeline data is only as good as Friday's memory. <span class="m">Frisco fixes the three places it breaks.</span></h2>
+    <div class="fixes">
+      <div><h3>The CRM is always behind</h3><s>Deals updated on Friday, from memory, if at all.</s><p>The update is drafted minutes after the call, and the rep only has to say yes.</p></div>
+      <div><h3>Deals die quietly</h3><s>No economic buyer, no next step, a champion gone silent, noticed at the loss review.</s><p>Plain rules flag the deal while there is still time to save it.</p></div>
+      <div><h3>Nobody trusts AI-written fields</h3><s>A value appears in the CRM and no one can say where it came from.</s><p>Every value carries the buyer's quote and the time it was said, checked against the call.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="product" aria-labelledby="product-h">
+  <div class="wrap">
+    <h2 id="product-h">One call, every place it should land. <span class="m">Each part says if it runs today, is in build or is planned.</span></h2>
+    <div class="bento">
+      <article class="cell w2">
+        <div class="mock m-slack" aria-hidden="true">
+          <div class="mh"><span class="av">F</span><b>Frisco</b><small>to Jordan Reyes</small></div>
+          <div class="mrow-s"><span class="ck on"></span><span class="k">Deal stage</span><span class="v">Solution review</span><q>Proof it plugs into our TMS without IT.</q></div>
+          <div class="mrow-s"><span class="ck on"></span><span class="k">Next step</span><span class="v">Intro call with Dana, Tuesday</span><q>I can set up a call with her next Tuesday.</q></div>
+          <div class="mrow-s"><span class="ck"></span><span class="k">Economic buyer</span><span class="v">Dana, finance</span><q>Dana in finance signs anything over fifty thousand.</q></div>
+          <div class="mb"><span class="b ok">Approve 2</span><span class="b">Edit</span><span class="b no">Reject</span></div>
+        </div>
+        <div class="cap"><h3>Approve in Slack, field by field.</h3><p>The deal owner ticks the changes they agree with. Each one shows the quote behind it.</p><span class="st try">Try it here</span></div>
+      </article>
+      <article class="cell">
+        <div class="mock m-note" aria-hidden="true">
+          <div class="mh"><b>Call note</b><small>Halvorsen Freight</small></div>
+          <ul>
+            <li><time>00:23</time><span>Pain: <q>We miss the carrier audit in March.</q></span></li>
+            <li><time>00:35</time><span>Economic buyer: <q>Dana in finance signs anything over fifty thousand.</q></span></li>
+            <li><time>00:46</time><span>Next step: <q>I can set up a call with her next Tuesday.</q></span></li>
+          </ul>
+        </div>
+        <div class="cap"><h3>A HubSpot call note with every quote.</h3><p>Logged on approval, each value with the words and the time it was said.</p><span class="st build">In build</span></div>
+      </article>
+      <article class="cell">
+        <div class="mock m-risk" aria-hidden="true">
+          <div class="mh"><b>#deal-risk</b></div>
+          <div class="alert"><span class="dot bad"></span><div><b>Halvorsen Freight</b><p>Past Solution review with no economic buyer met.</p></div></div>
+          <div class="alert"><span class="dot warn"></span><div><b>Quillmoor Security</b><p>MEDDICC score fell 4 points since the last call.</p></div></div>
+        </div>
+        <div class="cap"><h3>Deal risk, flagged by plain rules.</h3><p>Thresholds live in a config file RevOps can read and change.</p><span class="st build">In build</span></div>
+      </article>
+      <article class="cell w2">
+        <div class="mock m-commit" aria-hidden="true">
+          <div class="mh"><b>Commit check</b><small>Forecast call, Thursday</small></div>
+          <table><tbody>
+            <tr><td>Halvorsen Freight</td><td>Commit</td><td><span class="dot bad"></span>No verified economic buyer</td></tr>
+            <tr><td>Northfold Labs</td><td>Commit</td><td><span class="dot warn"></span>Newest evidence is 26 days old</td></tr>
+            <tr><td>Quillmoor Security</td><td>Best case</td><td><span class="dot ok"></span>Covered by 3 verified quotes</td></tr>
+          </tbody></table>
+        </div>
+        <div class="cap"><h3>A commit check before the forecast call.</h3><p>Each committed deal, checked for buyer evidence, so the manager asks about the gaps and not the whole list.</p><span class="st plan">Planned</span></div>
+      </article>
+      <article class="cell">
+        <div class="mock m-acct" aria-hidden="true">
+          <div class="mh"><b>Account score</b><small>Northfold Labs</small></div>
+          <div class="tier"><span class="num">A</span><span class="num">82</span></div>
+          <ul><li><span class="dot ok"></span>Security software, in the ideal profile</li><li><span class="dot ok"></span>220 employees, inside 50 to 500</li><li><span class="dot warn"></span>No HubSpot owner yet, routed to West</li></ul>
+        </div>
+        <div class="cap"><h3>Accounts scored with reasons.</h3><p>Against your ideal customer profile, with each point cited.</p><span class="st plan">Planned</span></div>
+      </article>
+      <article class="cell w2">
+        <div class="mock m-term" aria-hidden="true">
+<pre><span class="p">$</span> frisco report --monthly
+<span class="c">Hours given back</span>        from your team's own baseline
+<span class="c">CRM data accuracy</span>       share of approved fields never edited later
+<span class="c">Commit-check hit rate</span>   flagged deals that slipped or were lost
+<span class="c">Evidence coverage</span>       open pipeline backed by a verified quote</pre>
+        </div>
+        <div class="cap"><h3>A monthly report a VP can forward.</h3><p>Every number comes with the inputs behind it, read from SQL, so RevOps can check the math.</p><span class="st plan">Planned</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band proof" aria-labelledby="proof-h">
+  <div class="wrap">
+    <h2 id="proof-h">Built in the open. <span class="m">No number here that a real run hasn't produced.</span></h2>
+    <dl class="stats">
+      <div><dt class="num">189</dt><dd>tests passing on the main branch, most on pure domain rules with no I/O</dd></div>
+      <div><dt class="num">0</dt><dd>CRM writes without the deal owner's tap, by design and by test</dd></div>
+      <div><dt class="num">7</dt><dd>MEDDICC letters scored 0 to 3, each with a quote or marked as a gap</dd></div>
+      <div><dt class="num">$0</dt><dd>model cost per call as the target, on a free tier with a daily cap</dd></div>
+    </dl>
+    <p class="fine">Accuracy, time saved and cost per call get measured on the scripted golden calls in the Proof pack, then shown here with their inputs.</p>
+  </div>
+</section>
+
 <section class="band" id="how" aria-labelledby="how-h">
   <div class="wrap">
-    <h2 id="how-h">From hang-up to HubSpot in five steps</h2>
-    <p class="intro">Code runs every step in the same order every time. The model only reads the call and drafts; it can't change a deal on its own.</p>
+    <h2 id="how-h">From hang-up to HubSpot in five steps. <span class="m">The model reads and drafts; code does the rest.</span></h2>
     <ol class="rail">
       <li><b>The call ends</b><p>A stereo recording arrives with its HubSpot deal id: rep on one channel, buyer on the other.</p><span class="tool">Upload today, Zoom later</span></li>
       <li><b>Frisco listens</b><p>Each speaker is transcribed, then the call is scored on MEDDICC, the team's sales method.</p><span class="tool">Whisper</span></li>
@@ -460,30 +675,39 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
   </div>
 </section>
 
-<section class="band" id="why" aria-labelledby="why-h">
+<section class="band" id="demo">
   <div class="wrap">
-    <h2 id="why-h">What it's for</h2>
-    <div class="fixes">
-      <div><h3>The CRM is always behind</h3><s>Deals updated on Friday, from memory, if at all.</s><p>The update is drafted minutes after the call, and the rep only has to say yes.</p></div>
-      <div><h3>Deals die quietly</h3><s>No economic buyer, no next step, a champion gone silent, noticed at the loss review.</s><p>Plain rules flag the deal while there is still time to save it.</p></div>
-      <div><h3>Nobody trusts AI-written fields</h3><s>A value appears in the CRM and no one can say where it came from.</s><p>Every value carries the buyer's quote and the time it was said, checked against the call.</p></div>
+    <h2>Try a call yourself. <span class="m">Approve, edit or reject the card, or watch an injected instruction fail.</span></h2>
+    
+    <div class="calls" role="group" aria-label="Pick a call">
+      <button id="c0" aria-pressed="true">Halvorsen Freight, discovery call</button>
+      <button id="c1" aria-pressed="false">Prompt-injection test call</button>
+    </div>
+    <div class="stage">
+      <ol class="steps" id="steps"></ol>
+      <div class="panel" aria-live="polite">
+        <div class="body" id="view"></div>
+        <div class="nav">
+          <button class="ghost" id="prev">Back</button>
+          <button id="next">Next step</button>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="band roles" id="team" aria-labelledby="team-h">
   <div class="wrap">
-    <h2 id="team-h">What each person on the team gets</h2>
-    <p class="intro">Nobody learns a new app. Frisco shows up in Slack and HubSpot at the moment work would otherwise pile up.</p>
+    <h2 id="team-h">Made for the whole revenue team. <span class="m">Nobody learns a new app; Frisco shows up in Slack and HubSpot.</span></h2>
     <div class="tabs" role="tablist" aria-label="Roles" id="rtabs"></div>
     <div class="rolebox" role="tabpanel" id="rpanel" aria-live="polite"></div>
-    <p class="fine" style="margin-top:14px"><span class="st try">Try it here</span> runs on this page. <span class="st build">In build</span> is being built now. <span class="st plan">Planned</span> is designed and on the roadmap. <span class="st later">Later</span> is an idea for after the core ships.</p>
+    <p class="fine legend"><span class="st try">Try it here</span> runs on this page. <span class="st build">In build</span> is being built now. <span class="st plan">Planned</span> is designed and on the roadmap. <span class="st later">Later</span> is an idea for after the core ships.</p>
   </div>
 </section>
 
 <section class="band" id="stack" aria-labelledby="stack-h">
   <div class="wrap">
-    <h2 id="stack-h">Fits the tools you already pay for</h2>
+    <h2 id="stack-h">Fits the tools you already pay for. <span class="m">HubSpot and Slack stay at the center.</span></h2>
     <p class="intro">HubSpot and Slack stay at the center. Frisco does the typing and checking between them, and can retire the tools a mid-size team buys only to get there.</p>
     <div class="filter" role="group" aria-label="Filter tools" id="sfil">
       <button aria-pressed="true" data-v="all">All</button>
@@ -497,7 +721,7 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
 
 <section class="band" id="alternatives" aria-labelledby="alt-h">
   <div class="wrap">
-    <h2 id="alt-h">The costly alternatives, and who they fit</h2>
+    <h2 id="alt-h">The costly alternatives, and who they fit. <span class="m">Strong tools, priced for large teams.</span></h2>
     <p class="intro">These are strong tools, priced and built for large sales teams. Many mid-size teams pay for a whole platform to use one or two parts of it. Frisco plugs into the HubSpot and Slack you already have and fills that gap.</p>
     <div class="alt-wrap">
     <table class="alt">
@@ -518,9 +742,9 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
   </div>
 </section>
 
-<section class="band roles" id="value" aria-labelledby="value-h">
+<section class="band" id="value" aria-labelledby="value-h">
   <div class="wrap">
-    <h2 id="value-h">Give reps their selling time back</h2>
+    <h2 id="value-h">Give reps their selling time back. <span class="m">Put in your own team's numbers.</span></h2>
     <p class="intro"><a href="https://www.salesforce.com/news/stories/state-of-sales-report-announcement-2026/">Salesforce's 2026 State of Sales</a> puts the average seller at 40% of their time actually selling. Put in your own team's numbers to see what the after-call work costs.</p>
     <div class="calc">
       <div>
@@ -551,33 +775,41 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
     <p class="fine">Prices checked December 2026. Vendor prices change and are often negotiated.</p>
   </div>
 </section>
-<section class="band" id="demo">
-  <div class="wrap">
-    <h2>Try a call yourself</h2>
-    <p class="intro">Step through one scripted discovery call, from the recording to the HubSpot write. Approve, edit or reject the Slack card, or pretend the rep edited the deal first. The second call hides an instruction aimed at the AI; watch it fail.</p>
-    <div class="calls" role="group" aria-label="Pick a call">
-      <button id="c0" aria-pressed="true">Halvorsen Freight, discovery call</button>
-      <button id="c1" aria-pressed="false">Prompt-injection test call</button>
-    </div>
-    <div class="stage">
-      <ol class="steps" id="steps"></ol>
-      <div class="panel" aria-live="polite">
-        <div class="body" id="view"></div>
-        <div class="nav">
-          <button class="ghost" id="prev">Back</button>
-          <button id="next">Next step</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="band" id="built">
+<section class="band eng" id="built" aria-labelledby="built-h">
   <div class="wrap">
-    <h2>Under the hood: a fixed workflow, not an agent</h2>
-    <p class="lead">Code runs every step. The model only scores the call and drafts next steps, sees the transcript as data, and has no tools.</p>
+    <h2 id="built-h">A fixed workflow, not an agent. <span class="m">The model scores and drafts, with no tools.</span></h2>
+    <div class="cta"><a class="main" href="https://github.com/saltylvn/frisco">Read the code</a><a href="https://github.com/saltylvn/frisco/blob/main/docs/spec.md">Read the spec</a></div>
     <div class="flow">
       <span>upload</span><i>→</i><span>transcribe</span><i>→</i><span>score</span><i>→</i><span>verify quotes</span><i>→</i><span>Slack approval</span><i>→</i><span>stale check</span><i>→</i><span>HubSpot write</span><i>→</i><span>risk flags</span>
+    </div>
+    <div class="eng-grid">
+      <div class="panel-e">
+        <h3>Rules live in config, not in prompts.</h3>
+        <p>RevOps can read every threshold and change it without a deploy. This is the real at-risk config from the repo.</p>
+<pre class="code"><span class="c"># config/risk.toml</span>
+[economic_buyer]
+<span class="c"># flag at or past this stage with no economic buyer</span>
+required_from_stage = <span class="s">"presentationscheduled"</span>
+min_score = <span class="n">1</span>
+
+[champion]
+was_at_least = <span class="n">2</span>
+fell_to = <span class="n">0</span>
+
+[total_drop]
+points = <span class="n">3</span></pre>
+      </div>
+      <div class="panel-e">
+        <h3>Measured with evals, not vibes.</h3>
+        <p>Each check runs on scripted golden calls in CI and gets a pass bar before it ships.</p>
+        <ul class="evals">
+          <li><span>Every quote found word for word in the transcript</span><span class="st try">Built</span></li>
+          <li><span>Injected instruction leaves the deal untouched</span><span class="st try">Built</span></li>
+          <li><span>Edit rate per field after approval</span><span class="st plan">Planned</span></li>
+          <li><span>Score agreement on golden calls, cost and latency per call</span><span class="st plan">Planned</span></li>
+        </ul>
+      </div>
     </div>
     <div class="pieces">
       <div class="pc"><b>frisco-api</b><span>FastAPI intake, state, approvals, HubSpot and Slack connectors, risk rules</span></div>
@@ -586,15 +818,10 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
       <div class="pc"><b>Postgres</b><span>calls, transcripts, scores, proposals, approvals and the step-by-step trace</span></div>
       <div class="pc"><b>RabbitMQ</b><span>one queue per stage, three retries with backoff, then a dead-letter queue</span></div>
     </div>
-    <p class="fine" style="margin-top:18px">Designed to run on a laptop: Docker Compose now, then k3d on a MacBook and kind in CI with Helm charts, and Prometheus and Grafana for queue depth, Jobs, latency and cost. The scaling below is a simulation of that plan.</p>
-  </div>
-</section>
-
-<section class="band cluster" id="scale">
-  <div class="wrap">
-    <h2>Zero workers when idle, two when 20 calls land</h2>
-    <p>Each stage has its own RabbitMQ queue that carries call ids only. KEDA watches queue depth and starts one Kubernetes Job per call, capped at two on the MacBook, then scales back to zero. A Job acks only after its result is committed, so a killed Job's call is redelivered and finishes once.</p>
-    <div class="kgrid">
+    <div class="scale" id="scale">
+      <h3>Zero workers when idle, two when 20 calls land.</h3>
+      <p class="fine">Each stage has its own RabbitMQ queue that carries call ids only. KEDA watches queue depth and starts one Kubernetes Job per call, capped at two on the MacBook, then scales back to zero. A Job acks only after its result is committed, so a killed Job's call is redelivered and finishes once. This is a simulation of the planned cluster.</p>
+      <div class="kgrid">
       <div class="k"><div class="v" id="kq">0</div><div class="l">Calls waiting to transcribe</div></div>
       <div class="k"><div class="v" id="kj">0</div><div class="l">Transcriber Jobs running (max 2)</div></div>
       <div class="k"><div class="v" id="ks">0</div><div class="l">Waiting to score</div></div>
@@ -612,13 +839,14 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
     </div>
     <p id="slog"></p>
     <p class="simnote">Simulated timings; on the MacBook a short call takes longer to transcribe on CPU.</p>
+  
+    </div>
   </div>
 </section>
 
-
 <section class="band" id="trust" aria-labelledby="trust-h">
   <div class="wrap">
-    <h2 id="trust-h">Built so a sales leader can say yes</h2>
+    <h2 id="trust-h">Built so a sales leader can say yes. <span class="m">Guardrails first, then speed.</span></h2>
     <div class="fixes">
       <div><h3>A person approves every change</h3><p>Only the deal owner can approve, only the approved fields are written, and only fields on an allow-list. Dry-run is the default, so a team can watch for weeks first.</p></div>
       <div><h3>No invented evidence</h3><p>A quote that isn't word for word in the transcript is dropped and its letter is marked for review. A rep's own edit in HubSpot is never overwritten.</p></div>
@@ -627,10 +855,9 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
   </div>
 </section>
 
-<section class="band roles" id="rollout" aria-labelledby="roll-h">
+<section class="band" id="rollout" aria-labelledby="roll-h">
   <div class="wrap">
-    <h2 id="roll-h">A 30-day rollout that earns trust first</h2>
-    <p class="intro">Writes switch on only for the fields reps stop editing. The number to watch is how many cards get an answer within 4 hours.</p>
+    <h2 id="roll-h">A 30-day rollout that earns trust first. <span class="m">Writes switch on only for the fields reps stop editing.</span></h2>
     <ol class="weeks">
       <li><b>Week 1</b><h3>Watch</h3><p>Connect HubSpot and Slack in dry-run. Cards go to two pilot reps and their manager; nothing is written.</p></li>
       <li><b>Week 2</b><h3>Approve</h3><p>Pilot reps tap Approve, Edit or Reject. RevOps reads the edit rate for each field.</p></li>
@@ -642,13 +869,25 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
 
 <section class="band" id="status" aria-labelledby="status-h">
   <div class="wrap">
-    <h2 id="status-h">What exists today</h2>
-    <p class="intro">Frisco is a build in progress. This is where each part stands, from the <a href="https://github.com/saltylvn/frisco/blob/main/docs/roadmap.md">roadmap</a>.</p>
+    <h2 id="status-h">What exists today. <span class="m">Where each part stands on the roadmap.</span></h2>
     <div class="status">
-      <div><h3>Built</h3><ul><li>MEDDICC rubric and scorer</li><li>Word-for-word quote check</li><li>At-risk rules</li><li>CRM write policy and stale check</li><li>Account scoring rules</li></ul></div>
+      <div><h3>Built</h3><ul><li>MEDDICC rubric and scorer</li><li>Word-for-word quote check</li><li>At-risk rules</li><li>CRM write policy and stale check</li><li>Account scoring rules</li><li>Evidence for every proposed field</li><li>Commit check rules</li></ul></div>
       <div><h3>In build</h3><ul><li>One call end to end in Docker Compose</li><li>Real HubSpot and Slack connection</li></ul></div>
       <div><h3>Planned</h3><ul><li>Hygiene and adoption report</li><li>Account scoring and routing</li><li>Kubernetes with scale-to-zero</li><li>Pre-call deal brief</li></ul></div>
       <div><h3>Later</h3><ul><li>Zoom intake</li><li>Buyer signals</li><li>Slack Q&amp;A</li><li>Pipeline dashboard</li></ul></div>
+    </div>
+    <p class="fine">From the <a href="https://github.com/saltylvn/frisco/blob/main/docs/roadmap.md">roadmap</a>, which moves as milestones land.</p>
+  </div>
+</section>
+
+<section class="band final" aria-labelledby="final-h">
+  <div class="wrap">
+    <h2 id="final-h">See it on one call. <span class="m">Then read how it's built.</span></h2>
+    <div class="cta"><a class="main" href="#demo">Try a call</a><a href="https://github.com/saltylvn/frisco">View on GitHub</a></div>
+    <div class="next">
+      <a href="#demo"><h3>Step through a call</h3><p>From the recording to the HubSpot write, with an injection test.</p></a>
+      <a href="https://github.com/saltylvn/frisco/blob/main/docs/spec.md"><h3>Read the design</h3><p>The spec, the decisions log and the guardrails behind each one.</p></a>
+      <a href="https://github.com/saltylvn/frisco/blob/main/docs/roadmap.md"><h3>Follow the build</h3><p>Milestones from the walking skeleton to Kubernetes and evals.</p></a>
     </div>
   </div>
 </section>
@@ -656,8 +895,14 @@ footer .meta-f{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:spac
 
 <footer>
   <div class="wrap">
+    <div class="sitemap">
+      <div><h3>Product</h3><a href="#product">Surfaces</a><a href="#how">How it works</a><a href="#demo">Try a call</a><a href="#team">Teams</a></div>
+      <div><h3>Value</h3><a href="#stack">Your stack</a><a href="#alternatives">Alternatives</a><a href="#value">Time back</a><a href="#rollout">Rollout</a></div>
+      <div><h3>Engineering</h3><a href="#built">Architecture</a><a href="#scale">Scaling</a><a href="#trust">Guardrails</a><a href="#status">Roadmap</a></div>
+      <div><h3>Source</h3><a href="https://github.com/saltylvn/frisco">GitHub</a><a href="https://github.com/saltylvn/frisco/blob/main/docs/spec.md">Spec</a><a href="https://github.com/saltylvn/frisco/blob/main/docs/decisions.md">Decisions</a><a href="https://frisco-playground.vercel.app">Playground</a></div>
+    </div>
     <div class="big-wm" aria-hidden="true"><svg viewBox="0 0 560 201"><path fill="currentColor" fill-rule="evenodd" d="M157.8 200.1C146.4 196.4 142.6 184.1 149.2 171.8C153.8 163.1 159.0 157.8 169.0 151.5C178.1 145.8 180.4 143.1 175.2 144.5C165.1 147.2 153.1 147.8 149.0 145.7C145.2 143.8 144.3 140.0 146.4 134.7C150.9 122.9 168.9 105.0 183.8 97.5C189.7 94.5 191.6 94.7 193.0 98.5C194.3 102.0 193.2 104.3 185.8 113.0C177.5 122.9 174.8 126.8 175.9 127.5C176.9 128.1 193.2 123.2 194.0 122.0C194.8 120.9 204.1 118.0 206.9 118.0C210.5 118.1 213.5 120.0 216.5 124.0C221.0 130.2 220.8 130.6 201.9 154.7C185.9 175.1 184.2 178.5 191.1 176.1C196.4 174.3 199.0 174.7 199.0 177.3C199.0 183.8 191.8 191.2 180.2 196.7C172.5 200.4 163.2 201.8 157.8 200.1ZM210.6 195.9C206.2 192.1 205.3 188.0 207.0 179.7C208.6 171.5 212.0 164.6 218.7 155.8C228.9 142.3 240.2 132.0 251.5 125.5C254.2 123.9 256.7 122.3 257.0 121.8C258.0 120.5 266.1 118.0 269.7 118.0C274.5 118.0 276.8 119.5 278.5 123.7C280.9 129.5 280.4 134.0 276.4 140.5C264.4 160.5 238.7 189.7 226.5 197.2C224.7 198.3 221.6 199.0 218.8 199.0C214.9 199.0 213.4 198.4 210.6 195.9ZM19.3 196.8C16.0 195.2 15.7 193.1 18.1 187.1C20.5 181.2 22.5 178.3 40.8 155.2C47.0 147.3 51.8 140.5 51.5 140.0C51.2 139.6 48.4 139.8 45.2 140.5C42.1 141.3 34.6 143.0 28.7 144.4C22.7 145.8 16.0 147.0 13.7 147.0C8.4 147.0 3.8 144.2 1.7 139.7C-1.9 132.2 0.4 128.0 10.1 124.6C13.1 123.5 15.7 122.3 16.0 121.9C16.3 121.6 30.2 117.3 47.0 112.6C63.8 107.8 78.8 103.4 80.4 102.8C81.9 102.2 86.8 97.6 91.2 92.6C99.2 83.4 101.9 79.5 100.7 78.4C100.4 78.0 93.1 78.5 84.6 79.5C64.6 81.8 56.4 81.3 47.6 77.2C39.8 73.6 30.5 65.2 27.9 59.5C25.1 53.3 25.4 46.3 28.8 40.9C36.9 28.3 65.1 9.0 75.4 9.0C84.0 9.0 83.9 13.5 75.2 20.6C68.3 26.2 67.0 28.0 70.1 28.0C71.3 28.0 85.6 24.4 101.9 20.1C156.5 5.4 180.7 0.6 201.0 0.6C214.5 0.5 214.5 0.5 222.1 4.1C226.2 6.1 231.3 9.2 233.5 11.1C238.2 15.2 243.0 22.6 243.0 25.6C243.0 31.3 227.1 39.1 192.0 50.6C177.4 55.4 165.3 59.6 165.0 60.0C164.3 61.0 136.7 69.7 130.0 71.0C119.1 73.2 120.0 72.6 120.6 77.3C121.1 81.2 120.8 81.9 115.4 88.5C109.9 95.2 109.8 95.5 112.1 95.9C113.4 96.0 123.1 95.2 133.6 94.0C144.4 92.7 154.2 92.0 156.3 92.4C162.5 93.6 166.6 100.9 163.6 105.5C161.0 109.4 155.5 111.6 135.8 116.6C125.8 119.1 117.3 121.5 117.0 121.9C116.7 122.3 110.2 124.1 102.5 125.9C94.8 127.8 86.9 129.9 85.0 130.7C82.3 131.8 77.0 137.7 61.8 156.8C50.9 170.4 40.8 183.3 39.2 185.5C31.8 195.8 25.1 199.6 19.3 196.8ZM455.2 197.2C451.5 196.0 446.4 191.4 444.6 187.5C443.6 185.4 442.6 180.2 442.3 175.0C442.0 170.0 441.6 166.0 441.5 166.0C440.8 166.0 411.3 182.1 410.1 183.1C408.3 184.7 391.1 192.2 382.7 195.0C369.2 199.6 355.9 195.5 350.9 185.2C346.6 176.5 350.0 162.3 359.2 150.1C364.8 142.7 374.5 133.1 381.9 127.7C385.2 125.2 388.7 122.5 389.6 121.6C392.2 118.9 408.9 111.3 416.0 109.5C420.6 108.3 425.0 107.9 431.0 108.3C451.0 109.4 457.3 118.3 449.0 133.8C442.9 145.4 426.7 157.4 420.3 155.3C418.8 154.8 417.4 153.7 417.2 152.8C417.0 152.0 420.7 147.9 425.5 143.6C430.2 139.3 434.0 135.4 434.0 134.9C434.0 133.0 428.3 134.1 423.5 136.9C406.7 146.7 386.6 171.2 391.0 176.5C392.8 178.7 398.6 178.3 403.9 175.6C409.7 172.7 440.9 155.2 443.4 153.4C444.4 152.7 447.7 148.3 450.9 143.6C454.0 138.9 460.3 131.2 465.0 126.5C471.9 119.4 475.0 117.1 482.5 113.4C497.4 106.1 508.2 104.4 518.9 107.6C521.7 108.4 525.5 110.4 527.3 111.9C530.0 114.3 530.4 115.4 530.3 119.0C530.1 123.7 529.0 125.5 524.8 127.6C521.3 129.4 521.2 132.3 524.5 135.5C527.8 138.9 530.9 138.7 543.9 134.5C549.8 132.6 555.6 131.0 556.7 131.0C559.3 131.0 560.5 133.7 558.8 135.7C555.5 139.7 535.9 146.0 526.8 146.0C520.3 146.0 521.2 145.1 512.4 159.5C495.7 186.6 482.8 197.1 465.5 197.6C461.1 197.8 456.5 197.6 455.2 197.2ZM284.0 193.5C276.0 189.3 270.0 181.0 271.4 175.7C272.1 172.6 276.7 170.6 291.3 166.9C313.4 161.4 320.0 158.6 317.3 155.9C316.7 155.3 312.8 154.0 308.5 152.9C293.7 149.3 288.0 144.1 288.0 134.5C288.0 130.6 288.6 128.4 290.5 125.6C291.9 123.6 293.0 121.5 293.0 121.0C293.0 119.1 307.4 110.0 315.2 107.0C341.2 97.1 368.4 100.7 373.0 114.6C374.4 118.8 372.9 124.8 369.5 128.9C362.2 137.5 339.0 146.4 339.0 140.5C339.0 139.7 343.0 137.0 348.0 134.4C352.9 131.9 357.0 129.4 357.0 129.0C357.0 124.2 320.6 133.8 312.8 140.8C311.8 141.6 311.0 142.7 311.0 143.1C311.0 144.0 318.6 145.5 327.5 146.5C339.0 147.8 345.0 153.1 345.8 162.7C346.1 165.6 345.7 169.3 345.0 170.9C343.2 175.4 331.8 185.5 324.7 188.9C310.4 196.0 292.5 198.0 284.0 193.5ZM481.9 178.9C486.6 177.2 505.3 156.2 509.0 148.4C512.7 140.7 512.9 138.0 509.7 138.0C503.2 138.0 483.2 156.5 478.0 167.4C475.1 173.7 475.0 174.1 476.5 177.0C477.3 178.6 478.2 180.0 478.4 180.0C478.6 180.0 480.1 179.5 481.9 178.9ZM277.9 105.9C271.0 98.5 276.4 83.6 288.4 76.5C298.5 70.6 309.9 71.0 312.6 77.5C314.5 82.1 314.4 83.6 311.6 89.6C308.2 96.9 302.8 102.4 295.8 106.0C287.4 110.1 281.9 110.1 277.9 105.9Z"/></svg></div>
-    <div class="meta-f"><span>Frisco, a revenue call assistant for teams on HubSpot and Slack.</span><a href="https://github.com/saltylvn/frisco">Source on GitHub</a></div>
+    <div class="meta-f"><span>Frisco, a revenue call assistant for teams on HubSpot and Slack.</span><span>Scripted demo data only. Built in the open.</span></div>
   </div>
 </footer>
 <script>
@@ -975,11 +1220,11 @@ function drawK(){
   const svg=$('chart'),w=svg.clientWidth||600,h=120,n=Math.max(K.hist.length,60);
   const pts=K.hist.map((v,i)=>`${(i/(n-1)*w).toFixed(1)},${(h-14-v/2*(h-34)).toFixed(1)}`).join(' ');
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  svg.innerHTML=`<line x1="0" x2="${w}" y1="${h-14}" y2="${h-14}" stroke="rgba(91,14,49,.45)"/>
-   <line x1="0" x2="${w}" y1="20" y2="20" stroke="rgba(91,14,49,.3)" stroke-dasharray="4 4"/>
-   <text x="4" y="14" fill="#3A0820" font-size="13" font-family="Source Code Pro,monospace">2 Jobs (cap)</text>
-   <text x="4" y="${h-1}" fill="#3A0820" font-size="13" font-family="Source Code Pro,monospace">0</text>
-   ${pts?`<polyline points="${pts}" fill="none" stroke="#5B0E31" stroke-width="3" stroke-linejoin="round"/>`:''}`;
+  svg.innerHTML=`<line x1="0" x2="${w}" y1="${h-14}" y2="${h-14}" stroke="var(--line-2)"/>
+   <line x1="0" x2="${w}" y1="20" y2="20" stroke="var(--line-2)" stroke-dasharray="4 4"/>
+   <text x="4" y="14" fill="var(--mute)" font-size="13" font-family="Source Code Pro,monospace">2 Jobs (cap)</text>
+   <text x="4" y="${h-1}" fill="var(--mute)" font-size="13" font-family="Source Code Pro,monospace">0</text>
+   ${pts?`<polyline points="${pts}" fill="none" stroke="var(--mint)" stroke-width="2.5" stroke-linejoin="round"/>`:''}`;
 }
 function tick(){
   K.t++;

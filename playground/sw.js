@@ -1,7 +1,7 @@
 // Offline cache for the playground. Bump VERSION when any file changes.
-const VERSION = "frisco-playground-v3";
+const VERSION = "frisco-playground-v4";
 const FILES = ["./", "index.html", "styles.css", "samples.js", "domain.js", "app.js", "manifest.webmanifest",
-  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/favicon-64.png", "fonts/archivo-var.woff2", "fonts/source-code-pro-var.woff2"];
+  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/favicon-64.png", "fonts/inter-var.woff2", "fonts/manrope-var.woff2", "fonts/source-code-pro-var.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -28,6 +28,8 @@ The demo site (`site/index.html`) and the playground (`playground/styles.css`) s
 | warn | `#E9B949` | `#86600F` | amber: planned items and caution, never the brand |
 | wine | `#5B0E31` | `#5B0E31` | burgundy: ink on the one periwinkle band (the scaling simulation) |
 
-Type: Archivo variable (weight and width axes) for everything, with headings set wide (`font-stretch` 112 to 118%); Source Code Pro for numbers, timestamps and code. Both are bundled under `site/fonts/` and `playground/fonts/` with their OFL licence, not loaded from a font service.
+Type: Inter for text, Manrope for headings (600, two-tone: a statement, then a muted continuation), Source Code Pro for numbers, timestamps and code. These are Tyler's own font preferences. All three are bundled under `site/fonts/` and `playground/fonts/` with their OFL licence, not loaded from a font service.
 
 The hero is the memorable moment: the scripted call drawn as a stereo waveform (rep above the line in periwinkle, buyer below it in mint). Opening a change on the Slack card lights the buyer's words where they were said, or marks the quote as not found. Status badges are a tinted pill with a shape and a word (filled dot built, half dot in build, ring planned, dotted ring later), never colour alone.
+
+Layout (site, 2026-12-21): a product-led page in the Stripe pattern (hero headline with the product in a bordered app window, a "works with" strip, a bento of surfaces with UI mocks, a stats band, the five steps, a hands-on demo, team and stack sections, a dark engineering band with real config and evals, a final call to action with three next steps and a sitemap footer), with a Linear-like feel (near-black canvas, modest headline sizes, two-tone headings, connected cells over hairlines, pill buttons, a faint grid on the dark band). These are patterns only: no code, copy or assets from either site.
