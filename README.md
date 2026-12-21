@@ -59,6 +59,7 @@ A fixed workflow, not an agent: code runs every step, and the model only scores 
 | M2 HubSpot + Slack for real | approve in Slack writes to a HubSpot test account; reject writes nothing; an edited deal is re-proposed | planned |
 | M2.5 Proof pack | pipeline hygiene, coverage and funnel math in SQL; adoption numbers; measured results on the golden calls; SDR guide; 2-minute demo video | planned |
 | M2.6 Proof layer | evidence on every field and its coverage in the report; commit check before the forecast call; SDR-to-AE and AE-to-CS handoff briefs; competitor radar; coaching digest and quote library | planned |
+| M2.7 ROI report and small teams | monthly ROI report from the team's own numbers; HubSpot Free and Starter support; daily pipeline nudge in Slack | planned |
 | M3 Account scoring, enrichment and routing | a few thousand public company records enriched, scored against an ICP rubric with reasons, and routed to owners by rule | planned |
 | M4 Source-of-truth tables | layered SQL models (raw, clean, marts) that agents and reports trust; portable to Snowflake | planned |
 | M5 Kubernetes | `make up` on k3d; KEDA scales call and account workers 0 → N → 0 on Grafana | planned |
