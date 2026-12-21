@@ -51,7 +51,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;width:100%;padding:
 .top .wm{display:block;flex:none;text-decoration:none;margin-right:auto;color:var(--wine);line-height:0}
 .top .wm .logo{display:block;height:34px;width:auto}
 .top nav{display:flex;gap:4px 18px;flex-wrap:wrap;font-size:15px;font-weight:500}
-.top nav a{text-decoration:none;padding:6px 0;white-space:nowrap}
+.top nav a{text-decoration:none;padding:6px 0;white-space:nowrap;margin:0;min-height:0}
 .top nav a:hover{text-decoration:underline}
 @media(max-width:860px){.top nav a.opt{display:none}}
 
@@ -158,6 +158,19 @@ table.cost{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px}
 .cost td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 .cost td:first-child{font-weight:700;white-space:nowrap}
 .fine{font-size:14px;color:var(--mute)}
+/* alternatives */
+.alt-wrap{overflow-x:auto;margin-top:26px}
+table.alt{width:100%;min-width:760px;border-collapse:collapse;font-size:15px}
+.alt th{text-align:left;font-weight:700;padding:8px 10px;border-bottom:2px solid var(--line)}
+.alt td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.alt td:first-child{font-weight:700}
+.alt td:first-child small{display:block;font-weight:500;color:var(--mute);font-size:14px}
+.alt .st{display:inline-block;margin-top:6px}
+.fitfor{margin-top:22px;padding:16px 18px;border-left:4px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0}
+.fitfor p{margin:0}
+@media(max-width:700px){table.alt{min-width:0}.alt thead{display:none}.alt tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.alt td{display:block;border:0;padding:3px 0}
+.alt td:nth-child(n+2)::before{display:block;font-weight:700;font-size:13px;color:var(--mute);margin-top:6px}
+.alt td:nth-child(2)::before{content:"Reported cost"}.alt td:nth-child(3)::before{content:"Best fit"}.alt td:nth-child(4)::before{content:"What Frisco does instead"}}
 
 /* rollout */
 .weeks{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -312,6 +325,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       <a href="#how">How it works</a>
       <a href="#team">Your team</a>
       <a href="#stack" class="opt">Your stack</a>
+      <a href="#alternatives">Alternatives</a>
       <a href="#value">Time back</a>
       <a href="#demo">Try a call</a>
       <a href="#rollout" class="opt">Rollout</a>
@@ -389,6 +403,29 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       <button aria-pressed="false" data-v="leaves">Leaves alone</button>
     </div>
     <div class="stack" id="sgrid"></div>
+  </div>
+</section>
+
+<section class="band" id="alternatives" aria-labelledby="alt-h">
+  <div class="wrap">
+    <h2 id="alt-h">The costly alternatives, and who they fit</h2>
+    <p class="intro">These are strong tools, priced and built for large sales teams. Many mid-size teams pay for a whole platform to use one or two parts of it. Frisco plugs into the HubSpot and Slack you already have and fills that gap.</p>
+    <div class="alt-wrap">
+    <table class="alt">
+      <caption class="sr">Costly GTM and RevOps tools, who they fit, and what Frisco does instead</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Reported cost</th><th scope="col">Best fit</th><th scope="col">What Frisco does instead</th></tr></thead>
+      <tbody>
+        <tr><td>Gong<small>Revenue intelligence</small></td><td>$1,200 to $2,400 a user a year, plus a $5,000 to $50,000 platform fee (<a href="https://www.cobl.ai/blog/gong-review">Cobl</a>)</td><td>Large teams that want benchmarks across companies, live call coaching and a full analytics suite</td><td>Drafts the HubSpot update from each call, with the buyer's quote on every field, approved in Slack. Flags at-risk deals.<br><span class="st build">In build</span></td></tr>
+        <tr><td>Clari<small>Forecasting and pipeline inspection</small></td><td>$820 to $2,105 a user a year. The median contract is $76,000 a year (<a href="https://www.cobl.ai/blog/clari-pricing">Cobl</a>)</td><td>Big revenue orgs with layered forecast roll-ups across regions</td><td>A commit check before the forecast call, and how much of the pipeline has buyer evidence behind it.<br><span class="st plan">Planned</span></td></tr>
+        <tr><td>LeanData<small>Account scoring and routing</small></td><td>About $25,000 to $120,000 a year (<a href="https://www.knock-ai.com/blog/leandata-review">Knock AI</a>)</td><td>Complex routing across many territories, teams and CRMs</td><td>Scores accounts against your ideal customer profile with cited reasons, and routes unowned accounts by territory and segment.<br><span class="st plan">Planned</span></td></tr>
+        <tr><td>Crayon, Klue<small>Competitive intelligence</small></td><td>Median of about $30,000 a year (<a href="https://competitortrack.io/alternatives/crayon/">CompetitorTrack</a>)</td><td>Teams with a dedicated person curating battlecards</td><td>Win, loss and competitor mentions in buyers' own words, taken from your calls.<br><span class="st plan">Planned</span></td></tr>
+        <tr><td>Clari Copilot, Chorus<small>Conversation intelligence</small></td><td>$1,000 to $1,920 a user a year (<a href="https://agenticsalescall.com/clari-pricing/">Agentic Sales Call</a>)</td><td>Teams that want call recording and review as its own product</td><td>The same call pipeline as the Gong row, inside the tools you already use.<br><span class="st build">In build</span></td></tr>
+        <tr><td>Sybill<small>CRM autofill</small></td><td>$90 a user a month on Business, where autofill starts (<a href="https://www.revspire.io/compare/conversation-intelligence-pricing">Revspire</a>)</td><td>Teams that want an AI assistant across all their meetings</td><td>Fills only allow-listed fields, only after the rep approves, and drops any quote it can't find in the call.<br><span class="st build">In build</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="fine">Prices are third-party buyer reports, checked December 2026. None of these vendors publish full prices, and contracts are often negotiated. Frisco runs in your own cloud, so its cost is your hosting plus model calls; measured numbers come with the Proof pack.</p>
+    <div class="fitfor"><p><b>Made first for</b> security and compliance SaaS teams on HubSpot with 10 to 50 reps. They already sell with MEDDICC, their deals need many sign-offs, and they want call recordings kept in their own cloud.</p></div>
   </div>
 </section>
 

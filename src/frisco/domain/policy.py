@@ -15,6 +15,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from frisco.domain.evidence import FieldEvidence, NoteField, note_fields
 from frisco.domain.scoring import (
     ALLOWED_DEAL_FIELDS,
     LETTER_KEYS,
@@ -220,12 +221,14 @@ class CallNote:
     summary: str
     next_steps: list[str]
     quotes: dict[str, str]
+    fields: list[NoteField] = field(default_factory=list)
 
 
-def auto_writes(score: CallScore) -> CallNote:
+def auto_writes(score: CallScore, evidence: Sequence[FieldEvidence] = ()) -> CallNote:
     """Facts that need no approval: one call note (summary, next steps, verified quotes).
 
-    Quotes are only those not flagged for review. Never returns a deal property.
+    Quotes are only those not flagged for review. `evidence` adds a per-field list (field, value,
+    quote, mm:ss). Never returns a deal property.
     """
     total = sum(ls.score for ls in score.letters.values())
     gaps = [k for k in LETTER_KEYS if score.letters[k].score == 0]
@@ -237,7 +240,12 @@ def auto_writes(score: CallScore) -> CallNote:
         for k, ls in score.letters.items()
         if ls.evidence_quote.strip() and not ls.needs_review
     }
-    return CallNote(summary=summary, next_steps=list(score.next_steps), quotes=quotes)
+    return CallNote(
+        summary=summary,
+        next_steps=list(score.next_steps),
+        quotes=quotes,
+        fields=note_fields(list(evidence)),
+    )
 
 
 def idempotency_key(call_id: str, approved: ApprovedDiff) -> str:
