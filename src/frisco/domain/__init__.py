@@ -1,5 +1,12 @@
 """Pure domain layer: no I/O (except the rubric file loader)."""
 
+from frisco.domain.evidence import (
+    FieldEvidence,
+    NoteField,
+    build_field_evidence,
+    evidence_blocks,
+    format_mmss,
+)
 from frisco.domain.icp import (
     AccountScore,
     CriterionScore,
@@ -43,6 +50,11 @@ from frisco.domain.scoring import (
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "FieldEvidence",
+    "NoteField",
+    "build_field_evidence",
+    "evidence_blocks",
+    "format_mmss",
     "AccountScore",
     "CriterionScore",
     "IcpCriterion",
