@@ -29,6 +29,9 @@ a { color: var(--burg); }
 .brand { display: flex; gap: 14px; align-items: center; }
 .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px var(--burg); flex: none; }
 .top h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+.brandline { display: flex; align-items: flex-end; gap: 12px; }
+.brandline .logo { display: block; height: 44px; width: auto; color: var(--burg); }
+.brandline span { line-height: 1; padding-bottom: 4px; }
 .sub { margin: 2px 0 0; opacity: .9; }
 .tabs { display: flex; gap: 4px; margin-top: 18px; flex-wrap: wrap; }
 .tab {
