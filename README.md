@@ -1,8 +1,10 @@
 # Frisco
 
-**Call intelligence for small sales teams: every sales call becomes an evidence-backed HubSpot update the rep approves in one tap.**
+**The proof layer for sales teams on HubSpot and Slack: every CRM update comes with the buyer's own words, checked against the call, and the rep approves it in one tap.**
 
 Reps update the CRM late, from memory, or not at all, and the forecast is built on that. Frisco takes the recorded call, scores it against MEDDICC, and drafts the stage, next step and MEDDICC fields with the quote behind each one. The deal owner gets that draft in Slack. Approve, and it lands in HubSpot; reject, and nothing changes. Nothing touches the CRM without a human yes.
+
+HubSpot's own AI can now draft deal updates from transcripts too. What Frisco adds is the proof: each value carries the quote it came from, found word for word in the call, and that evidence is put to work before the forecast call (commit check), at every handoff (SDR to AE, AE to CS), in the loss review (competitor radar) and in coaching. Design: [`docs/design/m2.6-proof-layer.md`](docs/design/m2.6-proof-layer.md).
 
 ![One sales call in, one approved CRM update out](docs/images/pipeline.svg)
 
@@ -56,6 +58,7 @@ A fixed workflow, not an agent: code runs every step, and the model only scores 
 | M1 Walking skeleton | one stereo call → transcript → verified proposal → dry-run Slack message, in Docker Compose | 🔨 in progress |
 | M2 HubSpot + Slack for real | approve in Slack writes to a HubSpot test account; reject writes nothing; an edited deal is re-proposed | planned |
 | M2.5 Proof pack | pipeline hygiene, coverage and funnel math in SQL; adoption numbers; measured results on the golden calls; SDR guide; 2-minute demo video | planned |
+| M2.6 Proof layer | evidence on every field and its coverage in the report; commit check before the forecast call; SDR-to-AE and AE-to-CS handoff briefs; competitor radar; coaching digest and quote library | planned |
 | M3 Account scoring, enrichment and routing | a few thousand public company records enriched, scored against an ICP rubric with reasons, and routed to owners by rule | planned |
 | M4 Source-of-truth tables | layered SQL models (raw, clean, marts) that agents and reports trust; portable to Snowflake | planned |
 | M5 Kubernetes | `make up` on k3d; KEDA scales call and account workers 0 → N → 0 on Grafana | planned |

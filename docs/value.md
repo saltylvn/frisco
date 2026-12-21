@@ -2,7 +2,9 @@
 
 ![What changes for a sales team](images/before-after.svg)
 
-Every sales team already has the truth about its pipeline. It is said out loud on calls every day, and then it evaporates. Frisco captures it: each call becomes a MEDDICC-scored, evidence-backed CRM update the rep approves in one tap, and every at-risk deal gets flagged while there is still time to save it. It brings call intelligence that used to need an enterprise contract to a 10-rep team on HubSpot.
+Every sales team already has the truth about its pipeline. It is said out loud on calls every day, and then it evaporates. Frisco captures it: each call becomes a MEDDICC-scored CRM update the rep approves in one tap, every value carries the buyer's own words, checked word for word against the call, and every at-risk deal gets flagged while there is still time to save it.
+
+HubSpot's own AI can now draft deal updates from transcripts (the Deal Progression beta on Sales Hub Professional), but it does not show where each value came from. Frisco is the proof layer next to it: a forecast leaders can check, handoffs that carry what was promised, a competitor radar in buyers' words, and coaching from real quotes. It brings what used to need an enterprise contract to a 10 to 40 rep team on HubSpot: the parts of Gong most mid-size teams actually use (call-to-CRM updates, deal risk and forecast inspection, competitor insights, coaching from real calls, briefs and handoffs) at a fraction of the cost. It does not try to match Gong's benchmark data, live call coaching or analytics suite.
 
 How it works is in [`architecture.md`](architecture.md).
 
@@ -22,7 +24,9 @@ How it works is in [`architecture.md`](architecture.md).
 | **Reps** | The CRM update writes itself. Minutes after the call, the stage, next step and MEDDICC fields are drafted, each with the quote it came from. Approve, edit or reject in Slack, where they already live. No more Friday-afternoon data entry. |
 | **Sales managers** | Every call is scored against the same rubric, so coaching starts from evidence ("no economic buyer named in three calls") instead of gut feel. At-risk deals land in #deal-risk before they slip, not after. |
 | **RevOps** | Clean, consistent deal data without chasing anyone. Writes touch only allow-listed fields, every change is logged with before and after values, and a rep's own edit is never overwritten. |
-| **Leadership** | A forecast built on what buyers actually said, updated the day they said it. |
+| **Leadership** | A forecast built on what buyers actually said, updated the day they said it, and a commit check before the forecast call that names the deals with nothing behind them. |
+| **SDRs, AEs and CS** | Handoff briefs with the pain, the people and what was promised, in the buyer's words, so nobody re-runs discovery and CS starts with the promises (planned, M2.6). |
+| **Marketing and product** | A competitor and objection radar from every call, with win rate when a competitor is named (planned, M2.6). |
 
 ## Built for trust, because sales leaders won't adopt anything else
 

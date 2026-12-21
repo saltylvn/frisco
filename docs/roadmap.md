@@ -8,6 +8,7 @@ Each milestone is a set of small PRs that merge on their own. Done-checks are in
 | M1 Walking skeleton (Docker Compose) | one stereo call → transcript → schema-valid proposal → dry-run Slack message | in progress |
 | M2 HubSpot + Slack for real (Docker Compose) | approve writes to the test account; reject writes nothing; stale deals re-proposed; at-risk deals flagged | in build (write policy and risk rules merged) |
 | M2.5 Proof pack | `frisco report`: pipeline hygiene, coverage, funnel conversion and adoption in SQL; measured numbers on the golden calls; SDR guide and leader summary; coverage calculator; 2-minute demo video | planned |
+| M2.6 Proof layer | every proposed value carries its verified quote and time, with evidence coverage in `frisco report`; a read-only commit check per manager before the forecast call; handoff briefs SDR to AE and AE to CS with verified commitments; competitor and objection radar; weekly coaching digest and quote library | planned (approved 2026-12-21, `design/m2.6-proof-layer.md`) |
 | M3 Account scoring, enrichment and routing | a few thousand public company records enriched, scored against an ICP rubric with cited reasons, unowned accounts routed by territory and segment | planned |
 | M4 Source-of-truth tables | SQL models in layers (raw, clean, marts) with key and null tests; agents and reports read only the marts; portable to Snowflake | planned |
 | M5 Kubernetes on the MacBook | `make up` on k3d; KEDA scales transcriber and account workers 0 → N → 0 | planned |
