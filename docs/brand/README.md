@@ -13,3 +13,21 @@ Brand colors only (periwinkle and mint lead, burgundy and amber), no logo wordma
 ## Wordmark
 
 `frisco-wordmark.svg` is the script "Frisco" from the original logo art, traced to a single path with `fill="currentColor"`. It is the brand logo in the demo site's nav and the playground header. The kid silhouette is not part of the logo.
+
+## Site and playground design system
+
+The demo site (`site/index.html`) and the playground (`playground/styles.css`) share one token set. It follows the owner's standing visual rules (dark signature theme, light follows the system and can be pinned; hairline borders, 12 px radius, no drop shadows; bundled fonts; colour by meaning; every text pairing measured at WCAG AA) with Frisco's own colours and type.
+
+| Token | Dark | Light | Meaning |
+|---|---|---|---|
+| canvas | `#170711` | `#F6F7FD` | page background, a burgundy-black |
+| surface | `#200B17` | `#FFFFFF` | panels and cards |
+| brand | `#799FF0` | `#3557B7` | periwinkle: links, focus, primary buttons (fill `#799FF0`, text `#2A0717`) |
+| ev | `#A4F1CE` | `#17714A` | mint: verified buyer evidence and good |
+| bad | `#FF9488` | `#B3261E` | dropped quotes, rejects, risk |
+| warn | `#E9B949` | `#86600F` | amber: planned items and caution, never the brand |
+| wine | `#5B0E31` | `#5B0E31` | burgundy: ink on the one periwinkle band (the scaling simulation) |
+
+Type: Archivo variable (weight and width axes) for everything, with headings set wide (`font-stretch` 112 to 118%); Source Code Pro for numbers, timestamps and code. Both are bundled under `site/fonts/` and `playground/fonts/` with their OFL licence, not loaded from a font service.
+
+The hero is the memorable moment: the scripted call drawn as a stereo waveform (rep above the line in periwinkle, buyer below it in mint). Opening a change on the Slack card lights the buyer's words where they were said, or marks the quote as not found. Status badges are a tinted pill with a shape and a word (filled dot built, half dot in build, ring planned, dotted ring later), never colour alone.
