@@ -2,13 +2,14 @@
 
 | File | Size | Use |
 |---|---|---|
-| `frisco-social-preview.png` | 1280×640 | GitHub repo social preview (Settings → General → Social preview); also unfurls on LinkedIn |
-| `frisco-project-4x3@2x.png` | 3200×2400 (4:3) | LinkedIn Projects media |
+| `frisco-social-preview.png` | 1280×640 | GitHub repo social preview (Settings → General → Social preview) and LinkedIn shares. Proof-layer design, matches the dark site |
+| `frisco-project-4x3@2x.png` | 3200×2400 (4:3) | LinkedIn Projects media, proof-layer design |
+| `frisco-social-architecture.png`, `frisco-project-architecture-4x3@2x.png` | | Earlier engineering versions with the cluster diagram |
 | `../../site/og.png` | 1200×630 | `og:image` for the demo site |
 
-Sources: `frisco-visuals.html` (`?v=social` or `?v=project`) for the two engineering images, `og-demo.html` for the demo-site card. Re-render with `node docs/brand/render.js` (Playwright).
+Sources: `frisco-proof-visuals.html` for the current pair (uses the site's own fonts in `site/fonts/`), `frisco-visuals.html` (`?v=social` or `?v=project`) for the two engineering images, `og-demo.html` for the demo-site card. Re-render with `node docs/brand/render.js` (Playwright).
 
-Brand colors only (periwinkle and mint lead, burgundy and amber), no logo wordmark or silhouette. The diagram is the v0.4 target architecture from `docs/spec.md`; the "built so far" box and milestone chips say what exists today. Update them as milestones land.
+The current pair uses the dark site palette and the script wordmark (no silhouette). The architecture images show the v0.4 target architecture from `docs/spec.md`; the "built so far" box and milestone chips say what exists today. Update them as milestones land.
 
 ## Wordmark
 
