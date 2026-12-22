@@ -126,6 +126,43 @@ def test_final_failure_dead_letters_instead_of_retrying():
     assert ch.calls == [("nack", (7, False))]  # requeue=False routes to the dead-letter exchange
 
 
+def defers(call_id: str) -> q.HandlerResult:
+    return q.HandlerResult.DEFERRED
+
+
+def test_deferred_nacks_with_requeue_and_neither_acks_nor_republishes_nor_dead_letters():
+    ch = FakeChannel()
+    result = q.handle_delivery(ch, "score", defers, *delivery(attempt=2), sleep=no_sleep)  # type: ignore[arg-type]
+    assert result is q.HandlerResult.DEFERRED
+    assert ch.calls == [("nack", (7, True))]  # back on the queue, attempt header untouched
+    assert ch.published == []
+
+
+def test_done_and_none_results_ack_and_report_done():
+    for handler in (lambda _id: None, lambda _id: q.HandlerResult.DONE):
+        ch = FakeChannel()
+        result = q.handle_delivery(ch, "score", handler, *delivery(), sleep=no_sleep)  # type: ignore[arg-type]
+        assert result is q.HandlerResult.DONE
+        assert ch.names() == ["ack"]
+
+
+def test_consume_stops_after_a_deferral_and_leaves_the_rest_queued():
+    ch = FakeChannel()
+    ch.consumed = [delivery("a"), delivery("b")]  # type: ignore[attr-defined]
+    ch.consume = lambda queue, inactivity_timeout=None: iter(ch.consumed)  # type: ignore[attr-defined]
+    ch.basic_qos = lambda prefetch_count: None  # type: ignore[attr-defined]
+    ch.cancel = lambda: ch.calls.append(("cancel", None))  # type: ignore[attr-defined]
+    seen: list[str] = []
+
+    def handler(call_id: str) -> q.HandlerResult:
+        seen.append(call_id)
+        return q.HandlerResult.DEFERRED
+
+    assert q.consume(ch, "score", handler, sleep=no_sleep) == 1  # type: ignore[arg-type]
+    assert seen == ["a"]
+    assert ch.names() == ["nack", "cancel"]
+
+
 def test_missing_attempt_header_counts_as_first_attempt():
     ch = FakeChannel()
     q.handle_delivery(ch, "score", boom, *delivery(), sleep=no_sleep)  # type: ignore[arg-type]

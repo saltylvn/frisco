@@ -9,11 +9,16 @@ Failures: the handler's exception is retried up to MAX_ATTEMPTS total attempts w
 backoff (republish with an attempt header, then ack the original), then the message is
 rejected without requeue so the broker dead-letters it. Exception text is never logged,
 because it could contain transcript text.
+
+Deferral: a handler may return HandlerResult.DEFERRED (the score stage at its daily cap).
+The message is nacked with requeue, so it stays queued with its attempt count untouched,
+and the consumer stops. It is neither acked nor retried nor dead-lettered.
 """
 
 import logging
 import os
 from collections.abc import Callable
+from enum import StrEnum
 from typing import Any, Literal
 
 import pika
@@ -30,7 +35,13 @@ ATTEMPT_HEADER = "x-frisco-attempt"
 MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = (1.0, 4.0)  # wait before attempt 2, before attempt 3
 
-Handler = Callable[[str], None]
+
+class HandlerResult(StrEnum):
+    DONE = "done"
+    DEFERRED = "deferred"  # not now: keep the message queued and stop consuming
+
+
+Handler = Callable[[str], HandlerResult | None]  # None means DONE
 Sleep = Callable[[float], None]
 
 
@@ -122,19 +133,19 @@ def handle_delivery(
     body: bytes,
     *,
     sleep: Sleep | None = None,
-) -> None:
+) -> HandlerResult:
     """Process one delivery: ack after the handler commits, retry with backoff, then
-    dead-letter. Anything that raises here leaves the message unacked (the broker
-    redelivers)."""
+    dead-letter; a DEFERRED result requeues the message untouched. Anything that raises
+    here leaves the message unacked (the broker redelivers)."""
     try:
         call_id = StageMessage.model_validate_json(body).call_id
     except ValidationError:
         log.error("queue %s: malformed message, dead-lettering", stage)
         ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
-        return
+        return HandlerResult.DONE
     attempt = _attempt(props)
     try:
-        handler(call_id)
+        result = handler(call_id)
     except Exception as exc:  # any stage failure is retried; log the type only
         log.warning(
             "queue %s: call %s attempt %d/%d failed: %s",
@@ -146,14 +157,18 @@ def handle_delivery(
         )
         if attempt >= MAX_ATTEMPTS:
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
-            return
+            return HandlerResult.DONE
         wait = BACKOFF_SECONDS[min(attempt - 1, len(BACKOFF_SECONDS) - 1)]
         (sleep or ch.connection.sleep)(wait)  # connection.sleep keeps heartbeats alive
         # Confirmed republish first, then ack: a crash in between duplicates, never loses.
         publish(ch, stage, call_id, attempt + 1)
         ch.basic_ack(delivery_tag=method.delivery_tag)
-        return
+        return HandlerResult.DONE
+    if result is HandlerResult.DEFERRED:
+        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
+        return HandlerResult.DEFERRED
     ch.basic_ack(delivery_tag=method.delivery_tag)
+    return HandlerResult.DONE
 
 
 def consume(
@@ -167,7 +182,7 @@ def consume(
 ) -> int:
     """Consume one stage queue with prefetch 1. Stops after `max_messages` deliveries
     (a KEDA Job passes 1) or when idle for `inactivity_timeout` seconds. Returns the
-    number of deliveries handled."""
+    number of deliveries handled. Stops at the first deferral, leaving the message queued."""
     _check_stage(stage)
     ch.basic_qos(prefetch_count=1)
     handled = 0
@@ -177,8 +192,10 @@ def consume(
         ):
             if method is None:  # idle timeout
                 break
-            handle_delivery(ch, stage, handler, method, props, body, sleep=sleep)
+            result = handle_delivery(ch, stage, handler, method, props, body, sleep=sleep)
             handled += 1
+            if result is HandlerResult.DEFERRED:
+                break
             if max_messages is not None and handled >= max_messages:
                 break
     finally:

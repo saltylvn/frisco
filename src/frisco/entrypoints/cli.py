@@ -3,12 +3,21 @@
 import argparse
 import os
 import sys
+import uuid
 from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
 
 from frisco.adapters import queue
+from frisco.adapters.model.gemini import GeminiScorer, ModelConfigError
+
+if TYPE_CHECKING:
+    from frisco.adapters.model import ModelScorer
+    from frisco.domain import CompetitorConfig, ReleaseConfig
+    from frisco.stages.score import Caps, ScoreStore
 
 Handler = Callable[[], int]
 STORAGE_ROOT_ENV = "FRISCO_STORAGE_ROOT"
+CONFIG_DIR_ENV = "FRISCO_CONFIG_DIR"
 
 
 def _stub(name: str) -> Handler:
@@ -21,7 +30,6 @@ def _stub(name: str) -> Handler:
 
 COMMANDS: dict[str, tuple[str, Handler]] = {
     "api": ("Run the intake API.", _stub("api")),
-    "score": ("Run the scoring stage.", _stub("score")),
 }
 
 
@@ -50,6 +58,98 @@ def _transcribe(call_id: str) -> int:
     return 0
 
 
+def score_handler(
+    call_id: str,
+    *,
+    store: "ScoreStore",
+    model: "ModelScorer",
+    fallback: "ModelScorer",
+    caps: "Caps",
+    competitors: "CompetitorConfig | None" = None,
+    releases: "ReleaseConfig | None" = None,
+) -> queue.HandlerResult:
+    """Run the score stage for one message and map its outcome for the queue: a cap hit
+    (DEFERRED) keeps the message queued; anything else is done. call_date stays out (GH-255)."""
+    from frisco.stages.score import Outcome, score_call
+
+    outcome = score_call(
+        call_id,
+        store=store,
+        model=model,
+        fallback=fallback,
+        caps=caps,
+        run_id=uuid.uuid4().hex,
+        competitors=competitors,
+        releases=releases,
+    )
+    return queue.HandlerResult.DEFERRED if outcome is Outcome.DEFERRED else queue.HandlerResult.DONE
+
+
+def _fail(message: str) -> int:
+    print(f"frisco score: {message}", file=sys.stderr)
+    return 2
+
+
+def _score(max_messages: int | None) -> int:
+    """`frisco score`: a long-running worker on frisco.score. It runs until a deferral (the
+    daily cap), `max_messages`, or it is stopped; it does not exit when the queue is idle.
+    Startup errors exit 2 and name the setting or the error type, never exception text for
+    URLs or connections (it can quote a password)."""
+    from pathlib import Path
+
+    from frisco.adapters.db import MissingDatabaseUrl, connect, database_url
+    from frisco.adapters.model.rules import RulesScorer
+    from frisco.adapters.score_store import PostgresScoreStore
+    from frisco.domain import load_competitors, load_releases, load_rubric
+    from frisco.stages.score import Caps
+
+    try:
+        queue.rabbitmq_url()  # fail on missing settings before building anything
+        database_url()
+        caps = Caps.from_env(os.environ)
+    except (queue.MissingRabbitUrl, MissingDatabaseUrl, ValueError) as exc:
+        return _fail(str(exc))  # these messages name a variable, never a value
+    config = Path(os.environ.get(CONFIG_DIR_ENV, "config"))
+    try:
+        rubric = load_rubric(config / "rubrics" / "meddicc.toml")
+        competitors = load_competitors(config / "competitors.toml")
+        releases = load_releases(config / "releases.toml")
+    except (OSError, ValueError) as exc:
+        return _fail(f"cannot load config from {config} ({type(exc).__name__})")
+    try:
+        model = GeminiScorer.from_env(os.environ, rubric, competitors)
+    except ModelConfigError as exc:
+        return _fail(str(exc))
+    except ImportError:
+        return _fail("the google-genai package is not installed")
+    fallback = RulesScorer(rubric, competitors=competitors)
+
+    def handler(call_id: str) -> queue.HandlerResult:
+        with connect() as conn:
+            return score_handler(
+                call_id,
+                store=PostgresScoreStore(conn),
+                model=model,
+                fallback=fallback,
+                caps=caps,
+                competitors=competitors,
+                releases=releases,
+            )
+
+    try:
+        connection = queue.connect()
+    except Exception as exc:  # the text can quote the URL: report the type only
+        return _fail(f"cannot connect to RabbitMQ ({type(exc).__name__})")
+    try:
+        ch = connection.channel()
+        queue.declare(ch)
+        handled = queue.consume(ch, "score", handler, max_messages=max_messages)
+    finally:
+        connection.close()
+    print(f"frisco score: handled {handled} message(s)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="frisco", description="Frisco call intelligence.")
     sub = parser.add_subparsers(
@@ -60,6 +160,9 @@ def build_parser() -> argparse.ArgumentParser:
     transcribe_help = "Transcribe one call by id."
     transcribe = sub.add_parser("transcribe", help=transcribe_help, description=transcribe_help)
     transcribe.add_argument("call_id", help="id of a received call")
+    score_help = "Run the scoring worker on the frisco.score queue."
+    score = sub.add_parser("score", help=score_help, description=score_help)
+    score.add_argument("--max-messages", type=int, default=None, help="stop after N messages")
     replay_help = "Move dead-lettered messages of a stage back to its queue."
     replay = sub.add_parser("replay", help=replay_help, description=replay_help)
     replay.add_argument("stage", choices=queue.STAGES)
@@ -81,6 +184,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "transcribe":
         return _transcribe(args.call_id)
+    if args.command == "score":
+        return _score(args.max_messages)
     if args.command == "replay":
         return _replay(args.stage)
     return args.handler()
