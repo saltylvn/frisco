@@ -214,6 +214,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx2" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "testcontainers", extra = ["rabbitmq"] },
@@ -232,6 +233,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx2", specifier = "==2.18.1" },
     { name = "pytest", specifier = "==9.1.1" },
     { name = "ruff", specifier = "==0.17.7" },
     { name = "testcontainers", extras = ["postgres", "rabbitmq"], specifier = "==4.15.0" },

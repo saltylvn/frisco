@@ -16,6 +16,7 @@ frisco = "frisco.entrypoints.cli:main"
 
 [dependency-groups]
 dev = [
+    "httpx2==2.18.1",
     "pytest==9.1.1",
     "ruff==0.17.7",
     "testcontainers[postgres,rabbitmq]==4.15.0",
