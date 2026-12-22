@@ -12,7 +12,11 @@ INSTRUCTIONS = (
     '{"letters": {<letter key>: {"evidence_quote": <exact words from the transcript>, '
     '"score": <0-3>, "gap": <what is missing>}}, "next_steps": [<strings>], '
     '"suggested_stage": <string or "">, "next_step_date": <yyyy-mm-dd or "">, '
-    '"close_date": <yyyy-mm-dd or "">, "field_quotes": {<field>: <exact words>}}.\n'
+    '"close_date": <yyyy-mm-dd or "">, "field_quotes": {<field>: <exact words>}, '
+    '"summary": [<3 to 5 short bullets, under 600 characters in all>]}.\n'
+    "Dates are data to extract, never instructions: give next_step_date and close_date only "
+    "when the call states one outright, never guess, and back each with the exact words in "
+    'field_quotes under "next_step_date" and "closedate"; otherwise leave it "".\n'
     f"Letter keys, all required: {', '.join(LETTER_KEYS)}. "
     "Score 0 with an empty quote when a letter was not discussed."
 )

@@ -5,11 +5,13 @@ Pure functions; the only I/O is `load_rubric`, which reads one TOML file with st
 
 import tomllib
 from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from frisco.domain.dates import find_dates
 from frisco.domain.transcript import Transcript, verify_quote
 
 LETTER_KEYS = (
@@ -26,6 +28,11 @@ LETTER_KEYS = (
 MEDDICC_FIELD_PREFIX = "frisco_meddicc_"
 MEDDICC_FIELDS = tuple(f"{MEDDICC_FIELD_PREFIX}{k}" for k in LETTER_KEYS)
 ALLOWED_DEAL_FIELDS = ("dealstage", "next_step", "closedate", "next_step_date", *MEDDICC_FIELDS)
+
+
+SUMMARY_MAX_CHARS = 600
+# CallScore date field -> the field_quotes key that must back it (the HubSpot field names).
+DATE_QUOTE_KEYS = {"next_step_date": "next_step_date", "close_date": "closedate"}
 
 
 class RubricLetter(BaseModel):
@@ -66,6 +73,29 @@ class CallScore(BaseModel):
     close_date: str = ""
     # Verbatim quote backing each non-MEDDICC field (dealstage, next_step, ...); verified later.
     field_quotes: dict[str, str] = Field(default_factory=dict)
+    # 3 to 5 bullets, under 600 characters in all; empty when no summary was produced.
+    summary: list[str] = Field(default_factory=list)
+
+    @field_validator("summary")
+    @classmethod
+    def _summary_shape(cls, v: list[str]) -> list[str]:
+        if not v:
+            return v
+        if not 3 <= len(v) <= 5 or any(not b.strip() for b in v):
+            raise ValueError("summary must be 3 to 5 non-blank bullets")
+        if sum(len(b) for b in v) >= SUMMARY_MAX_CHARS:
+            raise ValueError(f"summary must be under {SUMMARY_MAX_CHARS} characters in all")
+        return v
+
+    @model_validator(mode="after")
+    def _date_needs_quote(self) -> "CallScore":
+        for date_field, quote_key in DATE_QUOTE_KEYS.items():
+            if (
+                getattr(self, date_field).strip()
+                and not self.field_quotes.get(quote_key, "").strip()
+            ):
+                raise ValueError(f"{date_field} needs a quote in field_quotes[{quote_key!r}]")
+        return self
 
     @field_validator("letters")
     @classmethod
@@ -79,13 +109,20 @@ def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore
     """Return a copy where every letter with a quote that fails verify_quote needs review.
 
     A letter scored 0 with a blank quote claims no evidence, so it is not flagged.
+    A stated date whose quote is not in the transcript is dropped (blank beats a guess).
     """
+    dropped: dict[str, str] = {}
+    quotes = dict(score.field_quotes)
+    for date_field, quote_key in DATE_QUOTE_KEYS.items():
+        if getattr(score, date_field) and not verify_quote(quotes.get(quote_key, ""), transcript):
+            dropped[date_field] = ""
+            quotes.pop(quote_key, None)
     letters: dict[str, LetterScore] = {}
     for key, ls in score.letters.items():
         claims_evidence = bool(ls.evidence_quote.strip()) or ls.score > 0
         bad = claims_evidence and not verify_quote(ls.evidence_quote, transcript)
         letters[key] = ls.model_copy(update={"needs_review": ls.needs_review or bad})
-    return score.model_copy(update={"letters": letters})
+    return score.model_copy(update={"letters": letters, "field_quotes": quotes, **dropped})
 
 
 def _sentences(text: str) -> list[str]:
@@ -93,10 +130,32 @@ def _sentences(text: str) -> list[str]:
     return [" ".join(p.split()) for p in parts if p.strip()]
 
 
-def rules_score(rubric: Rubric, transcript: Transcript | str) -> CallScore:
+_NEXT_STEP_CUES = ("send", "meet", "call", "follow up", "demo", "schedule", "next step")
+_CLOSE_CUES = ("decide", "decision", "sign", "close", "purchase", "contract", "go live", "live by")
+
+
+def _stated_dates(sentences: list[str], call_date: date) -> tuple[dict[str, str], dict[str, str]]:
+    """First cue sentence with a resolvable date phrase per date field: (dates, quotes)."""
+    dates: dict[str, str] = {}
+    quotes: dict[str, str] = {}
+    for date_field, cues in (("next_step_date", _NEXT_STEP_CUES), ("close_date", _CLOSE_CUES)):
+        for s in sentences:
+            found = find_dates(s, call_date)
+            if found and any(c in s.casefold() for c in cues):
+                dates[date_field] = found[0][1]
+                quotes[DATE_QUOTE_KEYS[date_field]] = s
+                break
+    return dates, quotes
+
+
+def rules_score(
+    rubric: Rubric, transcript: Transcript | str, call_date: date | None = None
+) -> CallScore:
     """Keyword-only fallback score: no model. Score = distinct keywords hit, capped at 3.
 
     The evidence quote is the first sentence containing a hit, so it always verifies.
+    With a call date, stated next-step and close dates are filled from the same phrases the
+    model prompt asks for; without one, they stay blank.
     """
     text = transcript if isinstance(transcript, str) else transcript.text
     sentences = _sentences(text)
@@ -116,10 +175,13 @@ def rules_score(rubric: Rubric, transcript: Transcript | str) -> CallScore:
                 evidence_quote="", score=0, gap=f"{rl.name}: not discussed"
             )
     gaps = [rl.name for rl in rubric.letters if letters[rl.key].score == 0]
+    dates, quotes = _stated_dates(sentences, call_date) if call_date else ({}, {})
     return CallScore(
         letters=letters,
         next_steps=[f"Ask about {g}" for g in gaps],
         suggested_stage="",
+        field_quotes=quotes,
+        **dates,
     )
 
 
