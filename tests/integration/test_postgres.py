@@ -73,7 +73,7 @@ def test_trace_never_holds_transcript_text(conn):
     }
     assert cols == {
         "id", "run_id", "call_id", "step", "status",
-        "duration_ms", "tokens", "error_summary", "created_at",
+        "duration_ms", "tokens", "dropped_items", "error_summary", "created_at",
     }  # fmt: skip
 
 

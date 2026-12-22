@@ -13,6 +13,7 @@ from frisco.domain import CallScore, Transcript
 class ScoreResult:
     score: CallScore
     tokens: int
+    dropped: int = 0  # optional items dropped from the reply: a count, never their text
 
 
 class InvalidModelOutput(Exception):  # noqa: N818 - reads better than ...Error in the trace

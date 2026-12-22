@@ -99,7 +99,7 @@ def score_call(
         result = model.score(transcript)
         store.record_trace(
             run_id=run_id, call_id=call_id, step="model", status="ok",
-            duration_ms=_ms(model_started), tokens=result.tokens,
+            duration_ms=_ms(model_started), tokens=result.tokens, dropped=result.dropped,
         )  # fmt: skip
     except InvalidModelOutput as err:
         store.record_trace(

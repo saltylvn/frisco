@@ -60,15 +60,17 @@ def record_trace(
     duration_ms: int,
     call_id: str | None = None,
     tokens: int | None = None,
+    dropped: int | None = None,
     error: BaseException | None = None,
 ) -> None:
     """One trace row per step. Takes the exception, stores only its type name, so a
-    message that quotes transcript text can never reach the table."""
+    message that quotes transcript text can never reach the table. `dropped` is a count."""
     summary = type(error).__name__[:MAX_ERROR_SUMMARY] if error is not None else None
     conn.execute(
-        "INSERT INTO trace (run_id, call_id, step, status, duration_ms, tokens, error_summary)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
-        (run_id, call_id, step, status, duration_ms, tokens, summary),
+        "INSERT INTO trace"
+        " (run_id, call_id, step, status, duration_ms, tokens, dropped_items, error_summary)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (run_id, call_id, step, status, duration_ms, tokens, dropped, summary),
     )
 
 

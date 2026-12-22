@@ -134,3 +134,40 @@ def test_prompt_asks_for_prospect_mentions_and_lists_known_competitors():
         {"competitors": [{"name": "Northgate Analytics", "aliases": ["NGA"]}]}
     )
     assert "Northgate Analytics, NGA" in build_prompt(RUBRIC, transcript(), cfg)
+
+
+def _reply(**extra) -> str:
+    return json.dumps(json.loads(good_json()) | extra)
+
+
+def _comp(i: int) -> dict:
+    return {"kind": "competitor", "name": f"Rival{i}", "quote": f"we use Rival{i}"}
+
+
+def test_gemini_keeps_the_first_20_of_21_mentions_and_the_model_score():
+    reply = _reply(mentions=[_comp(i) for i in range(21)])
+    out = GeminiScorer(FakeClient(reply), "m", RUBRIC).score(transcript())
+    assert len(out.score.mentions) == 20 and out.score.mentions[0].name == "Rival0"
+    assert out.dropped == 1
+
+
+def test_gemini_keeps_the_first_10_of_11_commitments():
+    reply = _reply(commitments=[f"we will ship thing {i}" for i in range(11)])
+    out = GeminiScorer(FakeClient(reply), "m", RUBRIC).score(transcript())
+    assert out.score.commitments == [f"we will ship thing {i}" for i in range(10)]
+    assert out.dropped == 1
+
+
+def test_gemini_drops_a_named_objection_but_keeps_letters_and_other_mentions():
+    bad = {"kind": "objection", "type": "price", "name": "Rival", "quote": "too dear"}
+    out = GeminiScorer(FakeClient(_reply(mentions=[_comp(1), bad])), "m", RUBRIC).score(
+        transcript()
+    )
+    assert [m.name for m in out.score.mentions] == ["Rival1"]
+    assert out.score.letters["metrics"].score == 2 and out.dropped == 1
+
+
+def test_gemini_bad_required_field_still_raises_and_a_clean_reply_drops_nothing():
+    with pytest.raises(InvalidModelOutput):
+        GeminiScorer(FakeClient(_reply(summary=["one"])), "m", RUBRIC).score(transcript())
+    assert GeminiScorer(FakeClient(good_json()), "m", RUBRIC).score(transcript()).dropped == 0

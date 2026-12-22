@@ -4,6 +4,7 @@ Rules: always `vertexai=False` (Vertex AI is paid); the key comes from the envir
 only and is never logged, repr'd or put in an error; the model gets no tools.
 """
 
+import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -11,7 +12,7 @@ from pydantic import ValidationError
 
 from frisco.adapters.model import InvalidModelOutput, ScoreResult
 from frisco.adapters.model.prompt import build_prompt
-from frisco.domain import CallScore, CompetitorConfig, Rubric, Transcript
+from frisco.domain import CompetitorConfig, Rubric, Transcript, parse_call_score
 
 
 class ModelConfigError(Exception):
@@ -58,8 +59,8 @@ class GeminiScorer:
         usage = getattr(response, "usage_metadata", None)
         tokens = int(getattr(usage, "total_token_count", 0) or 0)
         try:
-            score = CallScore.model_validate_json(response.text or "")
-        except ValidationError:
+            score, dropped = parse_call_score(json.loads(response.text or ""))
+        except (ValidationError, ValueError):
             # Drop the cause: pydantic errors can quote the model's (transcript-derived) reply.
             raise InvalidModelOutput(tokens=tokens) from None
-        return ScoreResult(score=score, tokens=tokens)
+        return ScoreResult(score=score, tokens=tokens, dropped=sum(dropped.values()))
