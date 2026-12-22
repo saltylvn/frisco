@@ -21,6 +21,7 @@ from pydantic import (
 
 from frisco.domain.dates import find_dates
 from frisco.domain.mentions import MAX_MENTIONS, CompetitorConfig, Mention, name_in
+from frisco.domain.openings import MAX_OPENINGS, Opening, ReleaseConfig
 from frisco.domain.transcript import Speaker, Transcript, verify_quote
 
 LETTER_KEYS = (
@@ -95,6 +96,8 @@ class CallScore(BaseModel):
     commitments: list[str] = Field(default_factory=list, max_length=MAX_COMMITMENTS)
     # Competitors and objections the buyer raised, each with their verified quote.
     mentions: list[Mention] = Field(default_factory=list, max_length=MAX_MENTIONS)
+    # Conditions to come back, other teams, referrals and "do not contact", each with its quote.
+    openings: list[Opening] = Field(default_factory=list, max_length=MAX_OPENINGS)
 
     @field_validator("commitments")
     @classmethod
@@ -135,7 +138,7 @@ class CallScore(BaseModel):
 def parse_call_score(raw: Any) -> tuple[CallScore, dict[str, int]]:
     """Validate a model reply, dropping optional list items instead of failing the whole score.
 
-    A mention that fails its own schema is dropped, then mentions and commitments are trimmed
+    A mention or opening that fails its own schema is dropped, then the lists are trimmed
     to their caps (first kept). Letters, summary and the rest still raise ValidationError.
     Returns the score and how many items were dropped per list (only non-zero counts); the
     counts are numbers, never item text, so they are safe to trace.
@@ -147,6 +150,7 @@ def parse_call_score(raw: Any) -> tuple[CallScore, dict[str, int]]:
     for key, cap, valid in (
         ("mentions", MAX_MENTIONS, _is_valid_mention),
         ("commitments", MAX_COMMITMENTS, _is_valid_commitment),
+        ("openings", MAX_OPENINGS, _is_valid_opening),
     ):
         items = raw.get(key)
         if not isinstance(items, list):
@@ -161,6 +165,14 @@ def parse_call_score(raw: Any) -> tuple[CallScore, dict[str, int]]:
 def _is_valid_mention(item: Any) -> bool:
     try:
         Mention.model_validate(item)
+    except ValidationError:
+        return False
+    return True
+
+
+def _is_valid_opening(item: Any) -> bool:
+    try:
+        Opening.model_validate(item)
     except ValidationError:
         return False
     return True
@@ -236,10 +248,42 @@ def _mention_key(m: Mention) -> str:
     return (m.name if m.kind == "competitor" else str(m.type)).casefold()
 
 
+def _verified_openings(
+    openings: list[Opening],
+    transcript: Transcript | str,
+    call_date: date | None,
+    releases: ReleaseConfig | None,
+) -> list[Opening]:
+    """Openings whose quote the buyer said, deduplicated, with triggers taken from the quote.
+
+    A revisit gets a date only when the quote states a resolvable one (needs the call date) and
+    a feature only when a configured name or alias is inside it; the model's own values are
+    ignored. Other kinds carry no trigger.
+    """
+    buyer_said = _prospect_view(transcript)
+    out: dict[tuple[str, str], Opening] = {}
+    for o in openings:
+        quote = o.quote.strip()
+        if not verify_quote(quote, buyer_said):
+            continue
+        when, feature = "", ""
+        if o.kind == "revisit":
+            found = find_dates(quote, call_date) if call_date else []
+            when = found[0][1] if found else ""
+            named = releases.find_in(quote) if releases else []
+            feature = named[0] if named else ""
+        out.setdefault(
+            (o.kind, quote), Opening(kind=o.kind, quote=quote, date=when, feature=feature)
+        )
+    return list(out.values())
+
+
 def flag_unverified(
     score: CallScore,
     transcript: Transcript | str,
     competitors: CompetitorConfig | None = None,
+    call_date: date | None = None,
+    releases: ReleaseConfig | None = None,
 ) -> CallScore:
     """Return a copy where every letter with a quote that fails verify_quote needs review.
 
@@ -249,6 +293,8 @@ def flag_unverified(
     (not vague or hedged) and is not a repeat.
     A mention is kept only if its quote verifies in the buyer's own segments and a competitor
     name (or a configured alias) is inside that quote; each kept mention records who said it.
+    An opening is kept only if its quote verifies in the buyer's own segments; its date and
+    feature come from the quote.
     """
     rep_said = _rep_view(transcript)
     commitments = list(
@@ -275,6 +321,7 @@ def flag_unverified(
             "field_quotes": quotes,
             "commitments": commitments,
             "mentions": _verified_mentions(score.mentions, transcript, competitors),
+            "openings": _verified_openings(score.openings, transcript, call_date, releases),
             **dropped,
         }
     )

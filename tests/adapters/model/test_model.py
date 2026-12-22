@@ -171,3 +171,16 @@ def test_gemini_bad_required_field_still_raises_and_a_clean_reply_drops_nothing(
     with pytest.raises(InvalidModelOutput):
         GeminiScorer(FakeClient(_reply(summary=["one"])), "m", RUBRIC).score(transcript())
     assert GeminiScorer(FakeClient(good_json()), "m", RUBRIC).score(transcript()).dropped == 0
+
+
+def test_prompt_asks_for_prospect_openings():
+    p = build_prompt(RUBRIC, transcript())
+    assert '"openings"' in p and "do_not_contact" in p and "never the rep's words" in p.lower()
+
+
+def test_gemini_drops_one_bad_opening_and_keeps_the_score():
+    good = {"kind": "revisit", "quote": "the budget is approved"}
+    reply = _reply(openings=[good, {"kind": "bogus", "quote": "x"}])
+    out = GeminiScorer(FakeClient(reply), "m", RUBRIC).score(transcript())
+    assert [o.quote for o in out.score.openings] == ["the budget is approved"]
+    assert out.dropped == 1

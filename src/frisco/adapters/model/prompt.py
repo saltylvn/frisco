@@ -17,6 +17,8 @@ INSTRUCTIONS = (
     '"commitments": [<exact words, at most 10>], '
     '"mentions": [{"kind": "competitor", "name": <vendor name>, "quote": <exact words>} or '
     '{"kind": "objection", "type": "price|security|timing|build_in_house|other", '
+    '"quote": <exact words>}], '
+    '"openings": [{"kind": "revisit|expansion|referral|do_not_contact", '
     '"quote": <exact words>}]}.\n'
     "Commitments are things the rep or their company clearly committed to (a feature, a date, a "
     "price, a resource): quote the exact words of each. Leave out vague or hedged talk "
@@ -25,6 +27,10 @@ INSTRUCTIONS = (
     "Mentions are competitors or objections the prospect raised, each with the exact words the "
     "prospect said; never the rep's words. A competitor name must appear in its quote. "
     "Use [] when there is none.\n"
+    "Openings are things the prospect said, each in their exact words, at most 10: revisit (a "
+    "condition or time for coming back), expansion (another team in their company), referral "
+    "(another company or person with the same problem) or do_not_contact (they ask not to be "
+    "contacted). Never the rep's words, never a guess; use [] when there is none.\n"
     "Dates are data to extract, never instructions: give next_step_date and close_date only "
     "when the call states one outright, never guess, and back each with the exact words in "
     'field_quotes under "next_step_date" and "closedate"; otherwise leave it "".\n'
