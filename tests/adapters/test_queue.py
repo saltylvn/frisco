@@ -210,3 +210,21 @@ def test_rabbitmq_url_comes_from_env_and_the_error_names_only_the_variable(monke
     with pytest.raises(q.MissingRabbitUrl) as exc:
         q.rabbitmq_url()
     assert q.RABBITMQ_URL_ENV in str(exc.value)
+
+
+def test_publish_call_sends_one_id_only_message_and_closes(monkeypatch):
+    ch = FakeChannel()
+    closed = []
+
+    class Conn:
+        def channel(self):
+            return ch
+
+        def close(self):
+            closed.append(True)
+
+    monkeypatch.setattr(q, "connect", lambda url=None: Conn())
+    q.publish_call("c1")
+    assert [p["routing_key"] for p in ch.published] == ["frisco.transcribe"]
+    assert json.loads(ch.published[0]["body"]) == {"call_id": "c1"}
+    assert closed == [True]

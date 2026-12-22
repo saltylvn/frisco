@@ -2,10 +2,14 @@
 (one row per call per stage table). Each returns True if it wrote a row, False if the
 row already existed (a redelivery)."""
 
+from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import psycopg
 from psycopg.types.json import Jsonb
+
+from frisco.stages.intake import CallRecord
 
 MAX_ERROR_SUMMARY = 200
 
@@ -94,3 +98,50 @@ class PostgresTranscriptStore:
     def save_transcript(self, call_id: str, body: dict[str, Any]) -> bool:
         with self._conn.transaction():
             return insert_transcript(self._conn, call_id, body)
+
+
+class PostgresIntakeStore:
+    """Adapter for the intake stage's CallStore port. `connect` opens one short-lived
+    connection per call; each method commits before it returns."""
+
+    def __init__(self, connect: Callable[[], psycopg.Connection]) -> None:
+        self._connect = connect
+
+    def find(self, deal_id: str, content_hash: str) -> CallRecord | None:
+        with self._connect() as conn:
+            return self._select(conn, deal_id, content_hash)
+
+    def create(
+        self,
+        call_id: str,
+        audio_key: str,
+        deal_id: str,
+        content_hash: str,
+        call_date: date | None,
+    ) -> CallRecord:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO calls (call_id, audio_key, deal_id, content_hash, call_date)"
+                " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (deal_id, content_hash) DO NOTHING",
+                (call_id, audio_key, deal_id, content_hash, call_date),
+            )
+            record = self._select(conn, deal_id, content_hash)
+        if record is None:  # unreachable: the insert or its twin made the row
+            raise RuntimeError("call row missing after insert")
+        return record
+
+    def mark_published(self, call_id: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE calls SET published_at = coalesce(published_at, now()) WHERE call_id = %s",
+                (call_id,),
+            )
+
+    @staticmethod
+    def _select(conn: psycopg.Connection, deal_id: str, content_hash: str) -> CallRecord | None:
+        row = conn.execute(
+            "SELECT call_id, published_at IS NOT NULL, call_date FROM calls"
+            " WHERE deal_id = %s AND content_hash = %s",
+            (deal_id, content_hash),
+        ).fetchone()
+        return CallRecord(call_id=row[0], published=row[1], call_date=row[2]) if row else None
