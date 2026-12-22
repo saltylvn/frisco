@@ -1,0 +1,11 @@
+# Known competitors and the other names a buyer may use for them. Names only: no URLs, no notes.
+# Matching is whole-word and ignores case. The model may also name a competitor that is not
+# listed here, but only when the name appears inside its verified quote.
+
+[[competitors]]
+name = "Northgate Analytics"
+aliases = ["Northgate", "NGA"]
+
+[[competitors]]
+name = "Forecastly"
+aliases = ["Forecast.ly"]

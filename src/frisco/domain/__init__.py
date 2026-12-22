@@ -19,6 +19,13 @@ from frisco.domain.icp import (
     tier_for,
     verify_reasons,
 )
+from frisco.domain.mentions import (
+    Competitor,
+    CompetitorConfig,
+    Mention,
+    ObjectionType,
+    load_competitors,
+)
 from frisco.domain.policy import (
     ApprovedDiff,
     CallNote,
@@ -52,6 +59,11 @@ from frisco.domain.scoring import (
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "Competitor",
+    "CompetitorConfig",
+    "Mention",
+    "ObjectionType",
+    "load_competitors",
     "FieldEvidence",
     "NoteField",
     "build_field_evidence",

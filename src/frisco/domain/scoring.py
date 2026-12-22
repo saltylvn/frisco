@@ -13,6 +13,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from frisco.domain.dates import find_dates
+from frisco.domain.mentions import MAX_MENTIONS, CompetitorConfig, Mention, name_in
 from frisco.domain.transcript import Speaker, Transcript, verify_quote
 
 LETTER_KEYS = (
@@ -85,6 +86,8 @@ class CallScore(BaseModel):
     summary: list[str] = Field(default_factory=list)
     # Verbatim quotes of what the rep or company committed to (feature, date, price, resource).
     commitments: list[str] = Field(default_factory=list, max_length=MAX_COMMITMENTS)
+    # Competitors and objections the buyer raised, each with their verified quote.
+    mentions: list[Mention] = Field(default_factory=list, max_length=MAX_MENTIONS)
 
     @field_validator("commitments")
     @classmethod
@@ -142,13 +145,62 @@ def _rep_view(transcript: Transcript | str) -> Transcript | str:
     return Transcript(segments=[s for s in transcript.segments if s.speaker == Speaker.REP])
 
 
-def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore:
+def _prospect_view(transcript: Transcript | str) -> Transcript | str:
+    """Only what the buyer said, when segments carry speaker labels; else the transcript as is."""
+    if isinstance(transcript, str) or not any(s.speaker for s in transcript.segments):
+        return transcript
+    return Transcript(segments=[s for s in transcript.segments if s.speaker == Speaker.PROSPECT])
+
+
+def _verified_mentions(
+    mentions: list[Mention], transcript: Transcript | str, competitors: CompetitorConfig | None
+) -> list[Mention]:
+    """Mentions whose quote the buyer said (or, unlabelled, appears in the call), deduplicated.
+
+    A competitor name must be a configured name or alias (stored under its configured name), or
+    appear inside its own verified quote; any other name is dropped.
+    """
+    buyer_said = _prospect_view(transcript)
+    labelled = buyer_said is not transcript
+    out: dict[tuple[str, str, str], Mention] = {}
+    for m in mentions:
+        if not verify_quote(m.quote, buyer_said):
+            continue
+        name = m.name.strip()
+        if m.kind == "competitor":
+            canonical = competitors.canonical(name) if competitors else None
+            if canonical:
+                name = canonical
+            elif not name_in(name, m.quote):
+                continue
+        kept = m.model_copy(
+            update={
+                "name": name,
+                "quote": m.quote.strip(),
+                "speaker": Speaker.PROSPECT if labelled else None,
+            }
+        )
+        out.setdefault((kept.kind, _mention_key(kept), kept.quote), kept)
+    return list(out.values())
+
+
+def _mention_key(m: Mention) -> str:
+    return (m.name if m.kind == "competitor" else str(m.type)).casefold()
+
+
+def flag_unverified(
+    score: CallScore,
+    transcript: Transcript | str,
+    competitors: CompetitorConfig | None = None,
+) -> CallScore:
     """Return a copy where every letter with a quote that fails verify_quote needs review.
 
     A letter scored 0 with a blank quote claims no evidence, so it is not flagged.
     A stated date whose quote is not in the transcript is dropped (blank beats a guess).
     A commitment is kept only if its quote verifies in the rep's own segments, is concrete
     (not vague or hedged) and is not a repeat.
+    A mention is kept only if its quote verifies in the buyer's own segments and a competitor
+    name is configured or inside that quote; each kept mention records who said it.
     """
     rep_said = _rep_view(transcript)
     commitments = list(
@@ -174,6 +226,7 @@ def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore
             "letters": letters,
             "field_quotes": quotes,
             "commitments": commitments,
+            "mentions": _verified_mentions(score.mentions, transcript, competitors),
             **dropped,
         }
     )
@@ -202,14 +255,33 @@ def _stated_dates(sentences: list[str], call_date: date) -> tuple[dict[str, str]
     return dates, quotes
 
 
+def _rules_mentions(transcript: Transcript | str, competitors: CompetitorConfig) -> list[Mention]:
+    """Configured competitor names in the buyer's sentences; the sentence is the quote."""
+    buyer_said = _prospect_view(transcript)
+    speaker = Speaker.PROSPECT if buyer_said is not transcript else None
+    text = buyer_said if isinstance(buyer_said, str) else buyer_said.text
+    found: dict[tuple[str, str], Mention] = {}
+    for sentence in _sentences(text):
+        for name in competitors.find_in(sentence):
+            found.setdefault(
+                (name, sentence),
+                Mention(kind="competitor", name=name, quote=sentence, speaker=speaker),
+            )
+    return list(found.values())[:MAX_MENTIONS]
+
+
 def rules_score(
-    rubric: Rubric, transcript: Transcript | str, call_date: date | None = None
+    rubric: Rubric,
+    transcript: Transcript | str,
+    call_date: date | None = None,
+    competitors: CompetitorConfig | None = None,
 ) -> CallScore:
     """Keyword-only fallback score: no model. Score = distinct keywords hit, capped at 3.
 
     The evidence quote is the first sentence containing a hit, so it always verifies.
     With a call date, stated next-step and close dates are filled from the same phrases the
     model prompt asks for; without one, they stay blank.
+    With a competitor config, names and aliases found in buyer sentences become mentions.
     """
     text = transcript if isinstance(transcript, str) else transcript.text
     sentences = _sentences(text)
@@ -235,6 +307,7 @@ def rules_score(
         next_steps=[f"Ask about {g}" for g in gaps],
         suggested_stage="",
         field_quotes=quotes,
+        mentions=_rules_mentions(transcript, competitors) if competitors else [],
         **dates,
     )
 

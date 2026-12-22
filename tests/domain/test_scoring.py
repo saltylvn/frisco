@@ -20,6 +20,7 @@ from frisco.domain import (
     load_rubric,
     proposal_diff,
     rules_score,
+    verify_quote,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "calls"
@@ -331,3 +332,131 @@ def test_hedge_matches_whole_words_only():
 def test_curly_apostrophe_hedge_counts(hedged):
     p = valid_payload() | {"commitments": [hedged]}
     assert flag_unverified(CallScore.model_validate(p), transcript(hedged)).commitments == []
+
+
+# mentions (GH-293)
+COMPETITORS_PATH = Path(__file__).resolve().parents[2] / "config" / "competitors.toml"
+NAMED = "We're also looking at Northgate Analytics, but their reporting is clumsy for our planners."
+ALIAS = "NGA is the other name on the list, and the board likes the brand."
+PRICE = "Honestly your price is too high for what we budgeted this year."
+REP_SAID = "We beat Northgate on accuracy in the last benchmark."
+
+
+def _call2() -> Transcript:
+    from frisco.domain import Speaker
+
+    script = (FIXTURES / "golden-call-2.script.txt").read_text()
+    segs = []
+    for i, ln in enumerate(x for x in script.splitlines() if x.startswith(("rep:", "prospect:"))):
+        who, text = ln.split(": ", 1)
+        segs.append(Segment(start=i, end=i + 1, text=text, speaker=Speaker(who.rstrip(":"))))
+    return Transcript(segments=segs)
+
+
+def _mention(**kw) -> dict:
+    return {"kind": "competitor", "name": "Northgate Analytics", "quote": NAMED} | kw
+
+
+def _flag(mentions: list[dict], t: Transcript | str | None = None, cfg=True) -> list:
+    from frisco.domain import load_competitors
+
+    score = CallScore.model_validate(valid_payload() | {"mentions": mentions})
+    out = flag_unverified(score, t or _call2(), load_competitors(COMPETITORS_PATH) if cfg else None)
+    return out.mentions
+
+
+def test_mentions_default_empty_and_schema_rejects_bad_shapes():
+    assert CallScore.model_validate(valid_payload()).mentions == []
+    bad = [
+        {"kind": "competitor", "quote": NAMED},  # no name
+        {"kind": "competitor", "name": "X", "type": "price", "quote": NAMED},
+        {"kind": "objection", "quote": PRICE},  # no type
+        {"kind": "objection", "type": "weather", "quote": PRICE},
+        {"kind": "objection", "type": "price", "name": "X", "quote": PRICE},
+        {"kind": "objection", "type": "price", "quote": " "},
+        {"kind": "other", "quote": PRICE},
+    ]
+    for m in bad:
+        with pytest.raises(ValidationError):
+            CallScore.model_validate(valid_payload() | {"mentions": [m]})
+
+
+def test_golden_call_2_expected_quotes_are_in_the_script():
+    expected = (FIXTURES / "golden-call-2.expected.md").read_text()
+    spoken = _call2().text
+    for q in (NAMED, ALIAS, PRICE, REP_SAID):
+        assert q in expected and q in spoken
+
+
+def test_prospect_mentions_are_kept_with_speaker():
+    from frisco.domain import Speaker
+
+    got = _flag(
+        [
+            _mention(),
+            _mention(name="NGA", quote=ALIAS),
+            {"kind": "objection", "type": "price", "quote": PRICE},
+        ]
+    )
+    assert [(m.kind, m.name, m.type) for m in got] == [
+        ("competitor", "Northgate Analytics", None),
+        ("competitor", "Northgate Analytics", None),  # alias stored under the configured name
+        ("objection", "", "price"),
+    ]
+    assert {m.speaker for m in got} == {Speaker.PROSPECT}
+
+
+def test_rep_spoken_competitor_mention_is_dropped():
+    got = _flag([_mention(quote=REP_SAID), _mention()])
+    assert [m.quote for m in got] == [NAMED]
+
+
+def test_unverified_quote_is_dropped():
+    assert _flag([_mention(quote="We are also looking at Northgate Analytics.")]) == []
+
+
+def test_unknown_competitor_name_needs_to_be_inside_its_quote():
+    assert _flag([_mention(name="Zenith")]) == []  # not configured, not in the quote
+    q = "We also talked to Zenith Forecasting last week."
+    t = transcript(q)
+    got = _flag([_mention(name="Zenith Forecasting", quote=q)], t)
+    assert [m.name for m in got] == ["Zenith Forecasting"]
+    assert got[0].speaker is None  # no labels: speaker unknown
+    assert _flag([_mention(name="Zenith Forecasting", quote=q)], t, cfg=False)
+
+
+def test_competitor_name_matches_on_word_boundaries():
+    q = "Our Angara rollout is the priority."  # "nga" sits inside "Angara"
+    assert _flag([_mention(name="Nga", quote=q)], transcript(q), cfg=False) == []
+
+
+def test_curly_apostrophe_in_name_and_quote():
+    q = "We’re comparing you with O’Neil Forecasting."
+    got = _flag([_mention(name="O'Neil Forecasting", quote=q)], transcript(q))
+    assert len(got) == 1
+
+
+def test_duplicate_mentions_collapse():
+    assert len(_flag([_mention(), _mention(name="Northgate")])) == 1
+
+
+def test_rules_fallback_finds_configured_names_in_buyer_sentences_only():
+    from frisco.domain import load_competitors
+
+    cfg = load_competitors(COMPETITORS_PATH)
+    got = rules_score(load_rubric(RUBRIC_PATH), _call2(), competitors=cfg).mentions
+    assert [(m.name, m.speaker.value) for m in got] == [
+        ("Northgate Analytics", "prospect"),
+        ("Northgate Analytics", "prospect"),
+    ]
+    assert all(verify_quote(m.quote, _call2()) for m in got)
+    assert all("beat" not in m.quote for m in got)  # the rep's line is not buyer evidence
+    assert rules_score(load_rubric(RUBRIC_PATH), _call2()).mentions == []
+
+
+def test_competitors_config_loads():
+    from frisco.domain import load_competitors
+
+    cfg = load_competitors(COMPETITORS_PATH)
+    assert cfg.canonical("nga") == "Northgate Analytics"
+    assert cfg.find_in("Is Northgate cheaper?") == ["Northgate Analytics"]

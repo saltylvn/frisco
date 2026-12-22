@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import Any, NamedTuple, Protocol
 
 from frisco.adapters.model import InvalidModelOutput, ModelScorer
-from frisco.domain import Transcript, flag_unverified, proposal_diff
+from frisco.domain import CompetitorConfig, Transcript, flag_unverified, proposal_diff
 
 
 class Outcome(StrEnum):
@@ -78,6 +78,7 @@ def score_call(
     caps: Caps,
     run_id: str,
     current_deal_fields: Mapping[str, str] | None = None,
+    competitors: CompetitorConfig | None = None,
 ) -> Outcome:
     """Score one call. Raises on infrastructure errors so the queue retries the message."""
     started = time.monotonic()
@@ -108,7 +109,7 @@ def score_call(
         scorer_name = "rules"
         result = fallback.score(transcript)
 
-    score = flag_unverified(result.score, transcript)
+    score = flag_unverified(result.score, transcript, competitors)
     proposal = proposal_diff(current_deal_fields or {}, score)
     store.insert_score(call_id, scorer_name, score.model_dump())
     store.insert_proposal(call_id, {"fields": proposal})
