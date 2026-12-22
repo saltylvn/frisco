@@ -1,5 +1,7 @@
 import json
+import re
 import tomllib
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,7 @@ from frisco.domain import (
     rules_score,
 )
 
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "calls"
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "config" / "rubrics" / "meddicc.toml"
 
 
@@ -159,3 +162,73 @@ def test_diff_only_allow_listed_fields():
     out = proposal_diff({"amount": "5", "hubspot_owner_id": "9"}, s)
     assert set(out) <= set(ALLOWED_DEAL_FIELDS)
     assert "amount" not in out and "hubspot_owner_id" not in out
+
+
+# stated dates and summary
+def test_date_without_quote_rejected():
+    p = valid_payload() | {"next_step_date": "2026-06-11"}
+    with pytest.raises(ValidationError):
+        CallScore.model_validate(p)
+    p = valid_payload() | {"close_date": "2026-08-31", "field_quotes": {"next_step_date": "x"}}
+    with pytest.raises(ValidationError):
+        CallScore.model_validate(p)
+
+
+def test_date_with_quote_accepted_and_dates_optional():
+    assert CallScore.model_validate(valid_payload()).next_step_date == ""
+    p = valid_payload() | {
+        "next_step_date": "2026-06-11",
+        "close_date": "2026-08-31",
+        "field_quotes": {"next_step_date": "tomorrow", "closedate": "end of August"},
+    }
+    assert CallScore.model_validate(p).close_date == "2026-08-31"
+
+
+def test_summary_is_three_to_five_bullets_under_600_chars():
+    assert CallScore.model_validate(valid_payload()).summary == []
+    ok = ["a", "b", "c"]
+    assert CallScore.model_validate(valid_payload() | {"summary": ok}).summary == ok
+    for bad in (["a", "b"], list("abcdef"), ["a", "b", " "], ["x" * 200] * 3):
+        with pytest.raises(ValidationError):
+            CallScore.model_validate(valid_payload() | {"summary": bad})
+
+
+def test_unverified_date_is_dropped():
+    p = valid_payload() | {
+        "next_step_date": "2026-06-11",
+        "close_date": "2026-08-31",
+        "field_quotes": {"next_step_date": "send it tomorrow", "closedate": "made up words"},
+    }
+    out = flag_unverified(CallScore.model_validate(p), transcript("I will send it tomorrow."))
+    assert out.next_step_date == "2026-06-11"
+    assert out.close_date == ""
+    assert "closedate" not in out.field_quotes
+
+
+def test_rules_scorer_fills_dates_only_with_a_call_date():
+    rubric = load_rubric(RUBRIC_PATH)
+    t = transcript("I'll send the plan by Friday. We have to decide by the end of August.")
+    assert rules_score(rubric, t).next_step_date == ""
+    s = rules_score(rubric, t, call_date=date(2026, 6, 10))
+    assert (s.next_step_date, s.close_date) == ("2026-06-12", "2026-08-31")
+    assert flag_unverified(s, t).close_date == "2026-08-31"
+
+
+def test_rules_scorer_ignores_ambiguous_dates():
+    rubric = load_rubric(RUBRIC_PATH)
+    t = transcript("I'll send the plan next Friday. We decide soon.")
+    s = rules_score(rubric, t, call_date=date(2026, 6, 10))
+    assert (s.next_step_date, s.close_date) == ("", "")
+
+
+def test_golden_call_1_expected_next_step_date():
+    expected = (FIXTURES / "golden-call-1.expected.md").read_text()
+    call = date.fromisoformat(re.search(r"^Call date: (\S+)", expected, re.M)[1])
+    want = re.search(r"^Next-step date: (\S+)\nQuote[^:]*: (.+)\n", expected, re.M)
+    script = (FIXTURES / "golden-call-1.script.txt").read_text()
+    spoken = [
+        ln.split(": ", 1)[1] for ln in script.splitlines() if ln.startswith(("rep:", "prospect:"))
+    ]
+    s = rules_score(load_rubric(RUBRIC_PATH), transcript(" ".join(spoken)), call_date=call)
+    assert s.next_step_date == want[1]
+    assert s.field_quotes["next_step_date"] == want[2].rstrip(".")

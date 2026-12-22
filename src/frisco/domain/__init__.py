@@ -1,5 +1,6 @@
 """Pure domain layer: no I/O (except the rubric file loader)."""
 
+from frisco.domain.dates import find_dates, resolve_date
 from frisco.domain.evidence import (
     FieldEvidence,
     NoteField,
@@ -98,4 +99,6 @@ __all__ = [
     "risk_flags",
     "rules_score",
     "verify_quote",
+    "find_dates",
+    "resolve_date",
 ]

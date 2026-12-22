@@ -24,6 +24,7 @@ def score(close_date: str = "2026-12-30", **overrides: int) -> CallScore:
             k: LetterScore(evidence_quote="q", score=overrides.get(k, 2)) for k in LETTER_KEYS
         },
         close_date=close_date,
+        field_quotes={"closedate": "we sign by year end"} if close_date else {},
     )
 
 
