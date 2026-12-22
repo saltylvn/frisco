@@ -119,18 +119,6 @@ def publish(ch: BlockingChannel, stage: str, call_id: str, attempt: int = 1) -> 
     )
 
 
-def publish_call(call_id: str, url: str | None = None) -> None:
-    """Intake's publisher: one confirmed id-only message to the transcribe queue. Raises
-    if the broker cannot be reached or does not take it."""
-    connection = connect(url)
-    try:
-        ch = connection.channel()
-        declare(ch)
-        publish(ch, "transcribe", call_id)
-    finally:
-        connection.close()
-
-
 def _attempt(props: Any) -> int:
     value = (getattr(props, "headers", None) or {}).get(ATTEMPT_HEADER, 1)
     return value if isinstance(value, int) and value >= 1 else 1
