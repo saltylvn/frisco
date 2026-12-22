@@ -139,3 +139,12 @@ def test_caps_from_env():
         Caps.from_env({"FRISCO_DAILY_MODEL_CALLS": "x", "FRISCO_DAILY_MODEL_TOKENS": "1"})
     with pytest.raises(ValueError):
         Caps.from_env({})
+
+
+def test_dropped_count_is_traced_on_the_model_step_and_no_item_text():
+    store = FakeStore()
+    model = FakeModel(score_with("The budget is approved"))
+    model.score = lambda t: ScoreResult(score=model.score_value, tokens=5, dropped=3)
+    run(store, model)
+    assert next(t for t in store.traces if t["step"] == "model")["dropped"] == 3
+    assert "ZEBRA-QUOKKA" not in repr(store.traces)

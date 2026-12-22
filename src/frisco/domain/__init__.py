@@ -60,12 +60,14 @@ from frisco.domain.scoring import (
     flag_unverified,
     is_concrete_commitment,
     load_rubric,
+    parse_call_score,
     proposal_diff,
     rules_score,
 )
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "parse_call_score",
     "Competitor",
     "CompetitorConfig",
     "Mention",

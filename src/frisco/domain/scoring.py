@@ -8,9 +8,16 @@ import tomllib
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from frisco.domain.dates import find_dates
 from frisco.domain.mentions import MAX_MENTIONS, CompetitorConfig, Mention, name_in
@@ -123,6 +130,44 @@ class CallScore(BaseModel):
         if set(v) != set(LETTER_KEYS):
             raise ValueError(f"letters must be exactly {sorted(LETTER_KEYS)}")
         return v
+
+
+def parse_call_score(raw: Any) -> tuple[CallScore, dict[str, int]]:
+    """Validate a model reply, dropping optional list items instead of failing the whole score.
+
+    A mention that fails its own schema is dropped, then mentions and commitments are trimmed
+    to their caps (first kept). Letters, summary and the rest still raise ValidationError.
+    Returns the score and how many items were dropped per list (only non-zero counts); the
+    counts are numbers, never item text, so they are safe to trace.
+    """
+    if not isinstance(raw, dict):
+        return CallScore.model_validate(raw), {}
+    raw = dict(raw)
+    dropped: dict[str, int] = {}
+    for key, cap, valid in (
+        ("mentions", MAX_MENTIONS, _is_valid_mention),
+        ("commitments", MAX_COMMITMENTS, _is_valid_commitment),
+    ):
+        items = raw.get(key)
+        if not isinstance(items, list):
+            continue  # missing or the wrong shape: let CallScore decide
+        kept = [i for i in items if valid(i)][:cap]
+        if len(kept) != len(items):
+            dropped[key] = len(items) - len(kept)
+        raw[key] = kept
+    return CallScore.model_validate(raw), dropped
+
+
+def _is_valid_mention(item: Any) -> bool:
+    try:
+        Mention.model_validate(item)
+    except ValidationError:
+        return False
+    return True
+
+
+def _is_valid_commitment(item: Any) -> bool:
+    return isinstance(item, str) and bool(item.strip())
 
 
 _HEDGE_RE = re.compile(r"\b(?:" + "|".join(re.escape(h) for h in _HEDGES) + r")\b")

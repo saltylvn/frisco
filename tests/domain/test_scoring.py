@@ -18,6 +18,7 @@ from frisco.domain import (
     Transcript,
     flag_unverified,
     load_rubric,
+    parse_call_score,
     proposal_diff,
     rules_score,
     verify_quote,
@@ -471,3 +472,52 @@ def test_competitors_config_loads():
     cfg = load_competitors(COMPETITORS_PATH)
     assert cfg.canonical("nga") == "Northgate Analytics"
     assert cfg.find_in("Is Northgate cheaper?") == ["Northgate Analytics"]
+
+
+def _raw(**extra) -> dict:
+    letters = {k: {"evidence_quote": "q", "score": 1} for k in LETTER_KEYS}
+    return {"letters": letters, **extra}
+
+
+def _comp(i: int) -> dict:
+    return {"kind": "competitor", "name": f"Rival{i}", "quote": f"we use Rival{i}"}
+
+
+def test_parse_trims_mentions_to_the_cap_keeping_the_first():
+    score, dropped = parse_call_score(_raw(mentions=[_comp(i) for i in range(21)]))
+    assert [m.name for m in score.mentions] == [f"Rival{i}" for i in range(20)]
+    assert dropped == {"mentions": 1}
+
+
+def test_parse_trims_commitments_to_the_cap_keeping_the_first():
+    score, dropped = parse_call_score(
+        _raw(commitments=[f"we will ship thing {i}" for i in range(11)])
+    )
+    assert score.commitments == [f"we will ship thing {i}" for i in range(10)]
+    assert dropped == {"commitments": 1}
+
+
+def test_parse_drops_an_objection_with_a_name_and_keeps_the_rest():
+    bad = {"kind": "objection", "type": "price", "name": "Rival", "quote": "too dear"}
+    score, dropped = parse_call_score(_raw(mentions=[_comp(1), bad, _comp(2)]))
+    assert [m.name for m in score.mentions] == ["Rival1", "Rival2"]
+    assert set(score.letters) == set(LETTER_KEYS)
+    assert dropped == {"mentions": 1}
+
+
+def test_parse_drops_non_dict_mentions_and_blank_commitments():
+    score, dropped = parse_call_score(_raw(mentions=["x", 3, None], commitments=["  ", 5]))
+    assert score.mentions == [] and score.commitments == []
+    assert dropped == {"mentions": 3, "commitments": 2}
+
+
+def test_parse_clean_reply_drops_nothing_and_does_not_mutate_input():
+    raw = _raw(mentions=[_comp(1)])
+    _, dropped = parse_call_score(raw)
+    assert dropped == {} and len(raw["mentions"]) == 1
+
+
+@pytest.mark.parametrize("raw", [[], "x", {"letters": {}}, _raw(summary=["only one"])])
+def test_parse_still_fails_on_a_bad_required_field(raw):
+    with pytest.raises(ValidationError):
+        parse_call_score(raw)
