@@ -98,3 +98,13 @@ Entrypoints (stubs until M1): `frisco api`, `frisco score`, `frisco transcribe`.
 Layout: `src/frisco/domain` (pure, no I/O), `src/frisco/adapters`, `src/frisco/entrypoints` (wiring only).
 
 Scripted demo calls only: no real customer audio, and no secrets, in this public repo.
+
+## Intake API (GH-255 part 1)
+
+`frisco api` serves `POST /calls` on `127.0.0.1:8000` (set `FRISCO_API_HOST` / `FRISCO_API_PORT`). It has no sign-in yet: keep it on localhost.
+
+```
+curl -X POST --data-binary @call.wav -H 'content-type: audio/wav' 'http://127.0.0.1:8000/calls?deal_id=D123&call_date=2026-12-01'
+```
+
+Needs `FRISCO_STORAGE_ROOT`, `FRISCO_DATABASE_URL`, `FRISCO_RABBITMQ_URL`. Limits: `FRISCO_MAX_AUDIO_MINUTES` (60), `FRISCO_MAX_AUDIO_BYTES` (256 MB). Stereo 16-bit WAV only; `call_date` is optional and never guessed.

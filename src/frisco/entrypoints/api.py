@@ -4,11 +4,11 @@ Upload: the raw WAV as the request body (`application/octet-stream` or `audio/wa
 `deal_id` and optional `call_date` as query parameters. The body is read as a stream and
 refused the moment it passes the byte limit.
 
-Protection: none yet. There is no sign-in; the server (part 2b) binds to 127.0.0.1 by
-default. Do not expose it before auth exists.
+Protection: none yet. There is no sign-in, so the server binds to 127.0.0.1 unless
+FRISCO_API_HOST says otherwise. Do not expose it before auth exists.
 
-Logging: Frisco's own logger records call ids and outcomes only. Never log audio or query
-strings (they hold the deal id).
+Logging: Frisco's own logger records call ids and outcomes only. uvicorn's access log is
+off, because it prints the query string (the deal id). Never log audio or query strings.
 """
 
 import logging
@@ -17,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
@@ -34,8 +35,12 @@ from frisco.stages.intake import (
 
 log = logging.getLogger(__name__)
 
+HOST_ENV = "FRISCO_API_HOST"
+PORT_ENV = "FRISCO_API_PORT"
 MAX_MINUTES_ENV = "FRISCO_MAX_AUDIO_MINUTES"
 MAX_BYTES_ENV = "FRISCO_MAX_AUDIO_BYTES"
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
 DEFAULT_MAX_MINUTES = 60
 DEFAULT_MAX_BYTES = 256 * 1024 * 1024
 ACCEPTED_TYPES = ("application/octet-stream", "audio/wav", "audio/x-wav", "audio/wave")
@@ -127,3 +132,28 @@ def create_app(
         )
 
     return app
+
+
+def server_config(app: FastAPI, host: str, port: int) -> uvicorn.Config:
+    """h11 and asyncio (no extras, nothing compiled); no Server header; no access log."""
+    return uvicorn.Config(
+        app,
+        host=host,
+        port=port,
+        http="h11",
+        loop="asyncio",
+        server_header=False,
+        access_log=False,
+    )
+
+
+def api_port(env: dict[str, str] | os._Environ[str]) -> int:
+    raw = env.get(PORT_ENV, str(DEFAULT_PORT))
+    if not raw.isdigit() or not 1 <= int(raw) <= 65535:
+        raise ValueError(f"{PORT_ENV} must be a port number from 1 to 65535")
+    return int(raw)
+
+
+def serve(app: FastAPI, env: dict[str, str] | os._Environ[str] = os.environ) -> None:
+    host = env.get(HOST_ENV, DEFAULT_HOST)
+    uvicorn.Server(server_config(app, host, api_port(env))).run()

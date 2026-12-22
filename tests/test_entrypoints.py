@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,15 +26,32 @@ def test_help_lists_all_commands(capsys):
         assert name in out
 
 
-STUBS = ["api"]
+def test_api_without_storage_root_fails_clearly(monkeypatch, capsys):
+    monkeypatch.delenv("FRISCO_STORAGE_ROOT", raising=False)
+    assert main(["api"]) == 2
+    assert "FRISCO_STORAGE_ROOT" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name", STUBS)
-def test_each_entrypoint_is_a_stub_that_exits_zero(name, capsys):
-    assert main([name]) == 0
-    out = capsys.readouterr().out
-    assert name in out
-    assert "not implemented" in out
+def test_api_without_database_url_fails_clearly(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("FRISCO_STORAGE_ROOT", str(tmp_path))
+    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://u:secret@h/")
+    monkeypatch.delenv("FRISCO_DATABASE_URL", raising=False)
+    assert main(["api"]) == 2
+    err = capsys.readouterr().err
+    assert "FRISCO_DATABASE_URL" in err
+    assert "secret" not in err
+
+
+def test_a_bad_api_port_exits_2_naming_the_variable(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("FRISCO_STORAGE_ROOT", str(tmp_path))
+    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://u:secret@h/")
+    monkeypatch.setenv("FRISCO_DATABASE_URL", "postgresql://u:secret@h/db")
+    monkeypatch.setenv("FRISCO_API_PORT", "not-a-port")
+    assert main(["api"]) == 2
+    err = capsys.readouterr().err
+    assert "FRISCO_API_PORT" in err
+    assert "Traceback" not in err
+    assert "secret" not in err
 
 
 def test_transcribe_needs_a_call_id():
@@ -48,16 +66,16 @@ def test_transcribe_without_storage_root_fails_clearly(monkeypatch, capsys):
     assert "FRISCO_STORAGE_ROOT" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name", STUBS)
-def test_module_runs_as_process(name):
+def test_module_runs_as_process():
     result = subprocess.run(
-        [sys.executable, "-m", "frisco.entrypoints.cli", name],
+        [sys.executable, "-m", "frisco.entrypoints.cli", "api"],
         capture_output=True,
         text=True,
         check=False,
+        env={"PATH": os.environ["PATH"]},
     )
-    assert result.returncode == 0
-    assert "not implemented" in result.stdout
+    assert result.returncode == 2
+    assert "FRISCO_STORAGE_ROOT" in result.stderr
 
 
 def test_replay_reports_moved_messages(monkeypatch, capsys):
