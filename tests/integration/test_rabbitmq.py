@@ -4,6 +4,7 @@ No Docker: these skip with a reason; in CI (CI=true) a missing Docker is a failu
 """
 
 import os
+import time
 import warnings
 from collections.abc import Iterator
 
@@ -56,6 +57,23 @@ def channel(rabbitmq_url: str) -> Iterator[pika.adapters.blocking_connection.Blo
 
 def _count(ch, queue: str) -> int:
     return ch.queue_declare(queue=queue, passive=True).method.message_count
+
+
+def _wait_for_count(ch, queue: str, expected: int, timeout: float = 5.0) -> int:
+    """Poll until the ready-message count equals `expected`; return the last count read.
+
+    queue_declare(passive=True) counts only ready messages. After a requeueing nack, the
+    broker can hand the message straight back to the still-active consumer, and it is
+    unacked (not counted) until pika's cancel() rejects it again. The message is never
+    lost; the count just settles a moment later. Callers still assert the final value, so
+    a message that really goes missing still fails.
+    """
+    deadline = time.monotonic() + timeout
+    count = _count(ch, queue)
+    while count != expected and time.monotonic() < deadline:
+        time.sleep(0.1)
+        count = _count(ch, queue)
+    return count
 
 
 def test_declare_is_idempotent_and_creates_all_queues(channel):
@@ -136,7 +154,8 @@ def test_deferred_message_stays_queued_and_the_worker_stops(channel):
 
     assert q.consume(channel, "score", capped, inactivity_timeout=10) == 1
     assert seen == ["call-3"]  # the worker stopped; call-4 was never taken
-    assert _count(channel, q.queue_name("score")) == 2  # both still queued
+    # both still queued (the requeued message may be briefly in flight, so wait for it)
+    assert _wait_for_count(channel, q.queue_name("score"), 2) == 2
     assert _count(channel, q.dlq_name("score")) == 0  # not dead-lettered
 
 
@@ -162,5 +181,5 @@ def test_score_stage_at_the_cap_leaves_its_message_on_the_queue(channel):
 
     q.publish(channel, "score", "call-5")
     assert q.consume(channel, "score", run, inactivity_timeout=10) == 1
-    assert _count(channel, q.queue_name("score")) == 1
+    assert _wait_for_count(channel, q.queue_name("score"), 1) == 1
     assert _count(channel, q.dlq_name("score")) == 0
