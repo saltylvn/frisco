@@ -1,6 +1,7 @@
 """The `frisco` command line: wiring only, no business logic."""
 
 import argparse
+import logging
 import os
 import sys
 import uuid
@@ -20,16 +21,45 @@ STORAGE_ROOT_ENV = "FRISCO_STORAGE_ROOT"
 CONFIG_DIR_ENV = "FRISCO_CONFIG_DIR"
 
 
-def _stub(name: str) -> Handler:
-    def run() -> int:
-        print(f"frisco {name}: not implemented yet (M0 stub).")
-        return 0
+def _api() -> int:
+    """`frisco api`: wiring only. Fails fast, naming the missing setting, never a value."""
+    from pathlib import Path
 
-    return run
+    from frisco.adapters.db import MissingDatabaseUrl, connect, database_url
+    from frisco.adapters.repository import PostgresIntakeStore
+    from frisco.adapters.storage import LocalFolderStorage
+    from frisco.entrypoints.api import IntakeSettings, create_app, serve
+
+    root = os.environ.get(STORAGE_ROOT_ENV)
+    if not root:
+        print(f"frisco api: {STORAGE_ROOT_ENV} is not set", file=sys.stderr)
+        return 2
+    try:
+        queue.rabbitmq_url()
+        database_url()
+        settings = IntakeSettings.from_env(os.environ)
+    except (queue.MissingRabbitUrl, MissingDatabaseUrl, ValueError) as exc:
+        print(f"frisco api: {exc}", file=sys.stderr)
+        return 2
+
+    class RabbitPublisher:
+        def publish(self, call_id: str) -> None:
+            queue.publish_call(call_id)
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    serve(
+        create_app(
+            storage=LocalFolderStorage(Path(root)),
+            store=PostgresIntakeStore(connect),
+            publisher=RabbitPublisher(),
+            settings=settings,
+        )
+    )
+    return 0
 
 
 COMMANDS: dict[str, tuple[str, Handler]] = {
-    "api": ("Run the intake API.", _stub("api")),
+    "api": ("Run the intake API.", _api),
 }
 
 
