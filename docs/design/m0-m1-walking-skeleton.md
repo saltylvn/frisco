@@ -10,7 +10,7 @@ Fresh scaffold (docs only): spec v0.4, decisions, roadmap. Repo `saltylvn/frisco
 
 ## Concept
 Walking skeleton in ports-and-adapters shape: pure domain functions (verifier, stereo merge, rubric, rules scorer, proposal diff) with thin adapters (Postgres, RabbitMQ, local-folder storage, model). Workers are idempotent consumers that ack only after commit (ids-only messages, 3 retries, dead-letter queue).
-Alternative: start directly on k3d; slower to debug, so it waits for M2.
+Alternative: start directly on k3d; slower to debug, so it waits for M5 (Kubernetes).
 
 ## Not doing (M0/M1)
 Kubernetes, KEDA, Helm, real Slack or HubSpot calls, the judge pass, Grafana.

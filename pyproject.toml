@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.167.0",
+    "pika==1.5.2",
     "psycopg[binary]==3.3.10",
     "pydantic==2.14.4",
 ]
@@ -17,7 +18,11 @@ frisco = "frisco.entrypoints.cli:main"
 dev = [
     "pytest==9.1.1",
     "ruff==0.17.7",
-    "testcontainers[postgres]==4.15.0",
+    "testcontainers[postgres,rabbitmq]==4.15.0",
+]
+# Transcriber image only (toolbox/registry.md: faster-whisper 1.2.1). Kept out of the slim image.
+whisper = [
+    "faster-whisper==1.2.1",
 ]
 
 [build-system]
@@ -29,6 +34,8 @@ packages = ["src/frisco"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: loads the Whisper model; run with `make test-slow`"]
+addopts = "-m 'not slow'"
 pythonpath = ["src"]
 
 [tool.ruff]

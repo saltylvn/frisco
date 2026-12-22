@@ -1,0 +1,36 @@
+# Account routing: who owns an unowned account. Ids only, no names or emails.
+# Order: territory (by state) first, then segment -> team, then round-robin inside the team,
+# skipping owners at capacity. Owners listed in order; that order is the round-robin order.
+# Segment keys match config/icp.toml. Tier C accounts are never routed.
+
+# Territories: state codes (two letters).
+[territories]
+west = ["CA", "OR", "WA", "NV", "AZ", "UT", "CO"]
+east = ["NY", "NJ", "MA", "PA", "FL", "GA", "NC", "VA"]
+central = ["TX", "IL", "MN", "MO", "OH", "MI"]
+
+# Segment -> team.
+[segments]
+enterprise = "enterprise"
+mid_market = "mid_market"
+smb = "mid_market"
+other = "mid_market"
+
+# Teams: capacity is the most accounts one owner may hold; owners belong to one territory.
+[teams.enterprise]
+capacity = 40
+owners = [
+  { id = "owner-e1", territory = "west" },
+  { id = "owner-e2", territory = "east" },
+  { id = "owner-e3", territory = "central" },
+]
+
+[teams.mid_market]
+capacity = 80
+owners = [
+  { id = "owner-m1", territory = "west" },
+  { id = "owner-m2", territory = "west" },
+  { id = "owner-m3", territory = "east" },
+  { id = "owner-m4", territory = "east" },
+  { id = "owner-m5", territory = "central" },
+]

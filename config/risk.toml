@@ -1,0 +1,25 @@
+# At-risk rule thresholds and stage names. Stage ids are HubSpot's default sales pipeline;
+# change them here if the account's pipeline differs. Order is earliest to latest.
+stages = [
+    "appointmentscheduled",
+    "qualifiedtobuy",
+    "presentationscheduled",
+    "decisionmakerboughtin",
+    "contractsent",
+    "closedwon",
+]
+
+[economic_buyer]
+# Flag when the deal is at or past this stage and the economic buyer score is below min_score.
+required_from_stage = "presentationscheduled"
+min_score = 1
+
+[champion]
+# Flag when the champion score was at least was_at_least on the last call and is now at or
+# below fell_to.
+was_at_least = 2
+fell_to = 0
+
+[total_drop]
+# Flag when the total MEDDICC score is at least this many points below the last call.
+points = 3

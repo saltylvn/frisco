@@ -33,7 +33,7 @@ The spec also carries a **Not Doing** list (no autonomous CRM writes ever, no re
 
 ## 4. Milestones with done-checks
 
-[`roadmap.md`](roadmap.md) splits the build into M0 to M5. Each one is demoable on its own and ends with a check you can run, for example M2: *"10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once."* No milestone is "done" because it feels done.
+[`roadmap.md`](roadmap.md) splits the build into M0 to M8. Each one is demoable on its own and ends with a check you can run, for example M5: *"10 calls scale transcriber Jobs 0 → 2 → 0 on Grafana; a killed Job's call is redelivered and finishes once."* No milestone is "done" because it feels done.
 
 ## 5. Built by AI agents through the Factory
 
@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 - **Tickets first.** The M0 and M1 design ([`design/m0-m1-walking-skeleton.md`](design/m0-m1-walking-skeleton.md)) breaks the work into 13 tickets, each marked **agent-ok** or **human** with its dependencies. Tool audits and API keys stay human; well-specified code goes to the agents.
-- **A builder agent writes the code.** It picks up one ticket, opens one branch and one pull request, and follows the repo's rules (pure domain functions, tests first, no secrets). The package scaffold, the quote verifier, the stereo merge and the golden call were all opened by `factory-builder-agent`, and the Postgres layer and MEDDICC scoring are in review the same way.
+- **A builder agent writes the code.** It picks up one ticket, opens one branch and one pull request, and follows the repo's rules (pure domain functions, tests first, no secrets). The package scaffold, the quote verifier, the stereo merge and the golden call were all opened by `factory-builder-agent`, and the Postgres layer and MEDDICC scoring were merged the same way.
 - **A sentinel agent reviews it.** `factory-sentinel-agent` reviews each builder PR before a person looks at it.
 - **CI gates it.** GitHub Actions runs `make check` (ruff lint, format check, pytest) on every PR.
 - **A human merges it.** Agents never push to `main`. Tyler reads, approves and merges every PR.
@@ -74,4 +74,4 @@ From [`build-methodology.md`](build-methodology.md), every piece of work answers
 
 ## Where it stands
 
-M0 is done: package, entrypoints, CI, quote verifier, stereo merge and the first golden call are merged. M1 is in progress, with the Postgres layer and MEDDICC scoring in review. See [`architecture.md`](architecture.md#what-is-built-today) for the full built-versus-planned table.
+M0 is done: package, entrypoints, CI, quote verifier, stereo merge and the first golden call are merged. M1 is in progress, with the Postgres layer and MEDDICC scoring merged. See [`architecture.md`](architecture.md#what-is-built-today) for the full built-versus-planned table.

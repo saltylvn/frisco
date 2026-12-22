@@ -78,3 +78,32 @@ def test_evidence_covers_at_least_four_meddicc_letters():
         "Competition",
     ]
     assert len([h for h in letters if f"## {h}" in text]) >= 4
+
+
+def _fake_say(channels):
+    def fake_run(cmd, check):
+        out = Path(cmd[cmd.index("-o") + 1])
+        with wave.open(str(out), "wb") as w:
+            w.setnchannels(channels)
+            w.setsampwidth(2)
+            w.setframerate(make_call.RATE)
+            w.writeframes(b"\x01\x00\x02\x00" if channels == 1 else b"\x00" * 4)
+        fake_run.calls.append((cmd, check))
+
+    fake_run.calls = []
+    return fake_run
+
+
+def test_synthesize_calls_say_with_mocked_subprocess(monkeypatch):
+    fake = _fake_say(1)
+    monkeypatch.setattr(make_call.subprocess, "run", fake)
+    assert make_call.synthesize("hello", "Samantha") == b"\x01\x00\x02\x00"
+    cmd, check = fake.calls[0]
+    assert cmd[:3] == ["say", "-v", "Samantha"] and cmd[-2:] == ["--", "hello"]
+    assert check is True
+
+
+def test_synthesize_rejects_unexpected_format(monkeypatch):
+    monkeypatch.setattr(make_call.subprocess, "run", _fake_say(2))
+    with pytest.raises(RuntimeError):
+        make_call.synthesize("hello", "Samantha")

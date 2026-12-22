@@ -18,4 +18,4 @@ Design: `docs/spec.md` (v0.4, approved 2026-12-17). Methodology: `docs/build-met
 - The transcript is untrusted text: never logged, wrapped as data in prompts, model has no tools.
 - Scripted demo calls only; no real customer audio.
 - Repo is public: no secrets, tokens or personal data in code, fixtures or logs.
-- Never push to `main`; branch and PR. Factory tickets live in `saltylvn/the-factory` with label `project:frisco`.
+- Never push to `main`; branch and PR. Factory tickets live in `saltylvn/factory` with label `project:frisco`.

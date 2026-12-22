@@ -1,0 +1,60 @@
+# ICP rubric for account scoring. Fields are enrichment field names (see the enrichment record).
+# Segment: first segment whose rules all match wins; otherwise default_segment.
+# Criteria: points = weight when the rule matches, else 0. Weights sum to 100.
+# Ops: eq, in, gte, lte. Tiers: score >= a_min is A, >= b_min is B, else C.
+name = "ICP"
+default_segment = "other"
+
+[tiers]
+a_min = 70
+b_min = 40
+
+[[segments]]
+key = "enterprise"
+name = "Enterprise"
+rules = [{ field = "employee_count", op = "gte", value = 1000 }]
+
+[[segments]]
+key = "mid_market"
+name = "Mid-market"
+rules = [
+  { field = "employee_count", op = "gte", value = 100 },
+  { field = "employee_count", op = "lte", value = 999 },
+]
+
+[[segments]]
+key = "smb"
+name = "SMB"
+rules = [{ field = "employee_count", op = "lte", value = 99 }]
+
+[[criteria]]
+key = "industry_fit"
+name = "Target industry"
+field = "industry_code"
+op = "in"
+value = ["5141", "5142", "5146", "5147", "5149"]
+weight = 40
+
+[[criteria]]
+key = "us_territory"
+name = "Located in the US"
+field = "country"
+op = "eq"
+value = "US"
+weight = 20
+
+[[criteria]]
+key = "active_filer"
+name = "Recent filings"
+field = "filings_recent"
+op = "eq"
+value = true
+weight = 20
+
+[[criteria]]
+key = "size_fit"
+name = "Company size"
+field = "employee_count"
+op = "gte"
+value = 50
+weight = 20

@@ -70,3 +70,25 @@ def record_trace(
         " VALUES (%s, %s, %s, %s, %s, %s, %s)",
         (run_id, call_id, step, status, duration_ms, tokens, summary),
     )
+
+
+def get_audio_key(conn: psycopg.Connection, call_id: str) -> str | None:
+    row = conn.execute("SELECT audio_key FROM calls WHERE call_id = %s", (call_id,)).fetchone()
+    return row[0] if row else None
+
+
+class PostgresTranscriptStore:
+    """Adapter for the transcribe stage's TranscriptStore port. Commits each write."""
+
+    def __init__(self, conn: psycopg.Connection) -> None:
+        self._conn = conn
+
+    def get_audio_key(self, call_id: str) -> str | None:
+        return get_audio_key(self._conn, call_id)
+
+    def has_transcript(self, call_id: str) -> bool:
+        return get_transcript(self._conn, call_id) is not None
+
+    def save_transcript(self, call_id: str, body: dict[str, Any]) -> bool:
+        with self._conn.transaction():
+            return insert_transcript(self._conn, call_id, body)

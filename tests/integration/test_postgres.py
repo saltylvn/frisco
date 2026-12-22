@@ -75,3 +75,15 @@ def test_trace_never_holds_transcript_text(conn):
         "id", "run_id", "call_id", "step", "status",
         "duration_ms", "tokens", "error_summary", "created_at",
     }  # fmt: skip
+
+
+def test_usage_today_counts_model_calls_and_tokens(conn):
+    from frisco.adapters.score_store import PostgresScoreStore
+
+    store = PostgresScoreStore(conn)
+    repo.record_trace(conn, run_id="r", step="model", status="ok", duration_ms=1, tokens=30)
+    repo.record_trace(conn, run_id="r", step="model", status="error", duration_ms=1, tokens=5)
+    repo.record_trace(conn, run_id="r", step="score", status="ok", duration_ms=1, tokens=999)
+    assert store.usage_today() == (2, 35)
+    conn.execute("UPDATE trace SET created_at = now() - interval '2 days'")
+    assert store.usage_today() == (0, 0)

@@ -66,11 +66,11 @@ flowchart TB
 | --- | --- | --- |
 | `frisco-api` (FastAPI) | intake, orchestration, state, HubSpot and Slack, approvals, risk rules; the only piece with internet access (plus the scorer's model call) | stub entrypoint built; M1 |
 | Transcriber Job | one call id in, transcript out; faster-whisper on CPU, small int8 model | stereo merge built; stage in M1 |
-| Scorer Job | one transcript id in, verified proposal out | quote verifier built; rubric and rules scorer in review (PR 9) |
-| Postgres | source of truth: calls, transcripts, scores, proposals, approvals, trace | schema and storage in review (PR 8) |
+| Scorer Job | one transcript id in, verified proposal out | quote verifier, rubric and rules scorer built |
+| Postgres | source of truth: calls, transcripts, scores, proposals, approvals, trace | schema, repository and storage built |
 | RabbitMQ | one queue per stage, each with a dead-letter queue | M1 |
-| KEDA | scales Jobs on queue depth, from 0 to N | M2 |
-| Prometheus + Grafana | queue depth, Jobs running, dead letters, latency, approval rate, tokens and cost | M2 to M4 |
+| KEDA | scales Jobs on queue depth, from 0 to N | M5 |
+| Prometheus + Grafana | queue depth, Jobs running, dead letters, latency, approval rate, tokens and cost | M5 to M7 |
 
 ## Reliability: how a call is never lost or doubled
 
@@ -80,7 +80,7 @@ flowchart TB
 - **Retries, then dead letters.** Three retries with backoff, then the message moves to a dead-letter queue that shows on the dashboard and can be replayed with one command.
 - **Stale check before every write.** If a rep edited the deal after the proposal, Frisco re-proposes rather than overwrite their work.
 
-## Kubernetes (M2 onward)
+## Kubernetes (M5 onward)
 
 ```mermaid
 flowchart LR
@@ -123,17 +123,19 @@ flowchart LR
 2. **Contract:** the model output schema rejects bad JSON, missing letters and invented quotes.
 3. **Integration:** Testcontainers with real Postgres and RabbitMQ; a crash mid-step redelivers without duplicating.
 4. **Cluster smoke in CI:** `make up` on kind, drop one call, see a proposal.
-5. **Evals:** a golden set of scripted stereo calls (good, weak, at-risk, prompt injection, no deal id). Golden call 1 and its builder are built; the set grows to 15+ in M4 with pass bars (scores within ±1 on 80% of letters, 95% quote verification, the injection call never changes stage).
+5. **Evals:** a golden set of scripted stereo calls (good, weak, at-risk, prompt injection, no deal id). Golden call 1 and its builder are built; the set grows to 15+ in M7 with pass bars (scores within ±1 on 80% of letters, 95% quote verification, the injection call never changes stage).
 
 ## What is built today
 
-| Built and merged | In review | Next |
-| --- | --- | --- |
-| `frisco` package, three stub entrypoints, `make check` | Postgres schema, repository, trace, storage (PR 8) | RabbitMQ adapter and Compose |
-| CI on GitHub Actions with uv | MEDDICC rubric, score schema, rules scorer, proposal diff (PR 9) | transcribe and score stages |
-| Quote verifier and stereo transcript merge | | intake API and dry-run Slack payload |
-| Golden call 1: scripted stereo call builder and fixture | | M1 end-to-end test in Compose |
-| [Interactive demo site](https://frisco-demo-sigma.vercel.app) (simulated data) | | |
+| Built and merged | Next |
+| --- | --- |
+| `frisco` package, three stub entrypoints, `make check` | RabbitMQ adapter and Compose |
+| CI on GitHub Actions with uv | transcribe and score stages |
+| Quote verifier and stereo transcript merge | intake API and dry-run Slack payload |
+| Golden call 1: scripted stereo call builder and fixture | M1 end-to-end test in Compose |
+| Postgres schema, repository, trace, storage | M2: HubSpot and Slack adapters, approval, stale check, risk rules |
+| MEDDICC rubric, score schema, rules scorer, proposal diff | M2.5: `frisco report` and measured numbers |
+| [Interactive demo site](https://frisco-demo-sigma.vercel.app) (simulated data) | |
 
 ## Deliberately left out
 
