@@ -1,0 +1,11 @@
+# Features a lost deal may be waiting for, and the other names a buyer may use for them.
+# Names only. `shipped` (yyyy-mm-dd) is added when the feature ships. Matching is whole-word and
+# ignores case; an opening gets a feature only when a name or alias is inside the buyer's quote.
+
+[[releases]]
+name = "Scenario Planner"
+aliases = ["scenario planning", "what-if planner"]
+
+[[releases]]
+name = "SSO"
+aliases = ["single sign-on", "SAML login"]

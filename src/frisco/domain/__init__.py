@@ -33,6 +33,7 @@ from frisco.domain.mentions import (
     ObjectionType,
     load_competitors,
 )
+from frisco.domain.openings import Opening, OpeningKind, Release, ReleaseConfig, load_releases
 from frisco.domain.policy import (
     ApprovedDiff,
     CallNote,
@@ -72,6 +73,11 @@ __all__ = [
     "CompetitorConfig",
     "Mention",
     "ObjectionType",
+    "Opening",
+    "OpeningKind",
+    "Release",
+    "ReleaseConfig",
+    "load_releases",
     "load_competitors",
     "HandoffBrief",
     "HandoffKind",
