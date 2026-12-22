@@ -123,3 +123,14 @@ def test_gemini_parses_commitments_and_rules_scorer_returns_none():
     out = GeminiScorer(FakeClient(json.dumps(payload)), "m", RUBRIC).score(transcript())
     assert out.score.commitments == ["the budget is approved"]
     assert RulesScorer(RUBRIC).score(transcript()).score.commitments == []
+
+
+def test_prompt_asks_for_prospect_mentions_and_lists_known_competitors():
+    from frisco.domain import CompetitorConfig
+
+    p = build_prompt(RUBRIC, transcript())
+    assert '"mentions"' in p and "build_in_house" in p and "Known competitors" not in p
+    cfg = CompetitorConfig.model_validate(
+        {"competitors": [{"name": "Northgate Analytics", "aliases": ["NGA"]}]}
+    )
+    assert "Northgate Analytics, NGA" in build_prompt(RUBRIC, transcript(), cfg)

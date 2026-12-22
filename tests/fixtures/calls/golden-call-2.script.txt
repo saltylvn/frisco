@@ -1,0 +1,8 @@
+# Golden call 2: fictional competitive call. Format: speaker: line (rep = left, prospect = right).
+rep: Thanks for joining again, Dana. Are other vendors still in the mix?
+prospect: We're also looking at Northgate Analytics, but their reporting is clumsy for our planners.
+rep: Anyone else on the shortlist?
+prospect: NGA is the other name on the list, and the board likes the brand.
+rep: We beat Northgate on accuracy in the last benchmark.
+prospect: Honestly your price is too high for what we budgeted this year.
+rep: I can walk through the pricing tiers with you.

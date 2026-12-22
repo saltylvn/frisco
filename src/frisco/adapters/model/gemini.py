@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from frisco.adapters.model import InvalidModelOutput, ScoreResult
 from frisco.adapters.model.prompt import build_prompt
-from frisco.domain import CallScore, Rubric, Transcript
+from frisco.domain import CallScore, CompetitorConfig, Rubric, Transcript
 
 
 class ModelConfigError(Exception):
@@ -19,28 +19,40 @@ class ModelConfigError(Exception):
 
 
 class GeminiScorer:
-    def __init__(self, client: Any, model: str, rubric: Rubric) -> None:
+    def __init__(
+        self,
+        client: Any,
+        model: str,
+        rubric: Rubric,
+        competitors: CompetitorConfig | None = None,
+    ) -> None:
         self._client = client
         self._model = model
         self._rubric = rubric
+        self._competitors = competitors
 
     def __repr__(self) -> str:
         return f"GeminiScorer(model={self._model!r})"
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str], rubric: Rubric) -> "GeminiScorer":
+    def from_env(
+        cls,
+        env: Mapping[str, str],
+        rubric: Rubric,
+        competitors: CompetitorConfig | None = None,
+    ) -> "GeminiScorer":
         key, model = env.get("GEMINI_API_KEY", ""), env.get("GEMINI_MODEL", "")
         for name, value in (("GEMINI_API_KEY", key), ("GEMINI_MODEL", model)):
             if not value:
                 raise ModelConfigError(f"{name} is not set")
         from google import genai  # isolated: only this adapter needs the SDK
 
-        return cls(genai.Client(api_key=key, vertexai=False), model, rubric)
+        return cls(genai.Client(api_key=key, vertexai=False), model, rubric, competitors)
 
     def score(self, transcript: Transcript) -> ScoreResult:
         response = self._client.models.generate_content(
             model=self._model,
-            contents=build_prompt(self._rubric, transcript),
+            contents=build_prompt(self._rubric, transcript, self._competitors),
             config={"response_mime_type": "application/json", "temperature": 0},
         )
         usage = getattr(response, "usage_metadata", None)
