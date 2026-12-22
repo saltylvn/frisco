@@ -1,9 +1,17 @@
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from frisco.entrypoints.cli import main
+from frisco.adapters import queue
+from frisco.adapters.model import InvalidModelOutput
+from frisco.adapters.model.gemini import GeminiScorer
+from frisco.adapters.model.rules import RulesScorer
+from frisco.domain import Segment, Speaker, Transcript, load_competitors, load_rubric
+from frisco.entrypoints.cli import main, score_handler
+from frisco.stages import score as stage
+from frisco.stages.score import Caps, Usage
 
 COMMANDS = ["api", "score", "transcribe"]
 
@@ -53,8 +61,6 @@ def test_module_runs_as_process(name):
 
 
 def test_replay_reports_moved_messages(monkeypatch, capsys):
-    from frisco.adapters import queue
-
     monkeypatch.setattr(queue, "replay_dead_letters", lambda stage: 2)
     assert main(["replay", "score"]) == 0
     assert "moved 2 message(s) from frisco.score.dlq" in capsys.readouterr().out
@@ -72,25 +78,39 @@ def test_replay_rejects_an_unknown_stage():
     assert exit_info.value.code == 2
 
 
-def test_score_without_a_broker_url_exits_2(monkeypatch, capsys):
-    monkeypatch.delenv("FRISCO_RABBITMQ_URL", raising=False)
+SECRET = "S3CRETpw"
+CONFIG = Path(__file__).resolve().parents[1] / "config"
+
+
+def _score_env(monkeypatch):
+    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://guest:guest@localhost/")
+    monkeypatch.setenv("FRISCO_DATABASE_URL", "postgresql://u:p@localhost/db")
     monkeypatch.setenv("FRISCO_DAILY_MODEL_CALLS", "1")
     monkeypatch.setenv("FRISCO_DAILY_MODEL_TOKENS", "1")
-    assert main(["score"]) == 2
-    assert "FRISCO_RABBITMQ_URL is not set" in capsys.readouterr().err
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv("GEMINI_MODEL", "m")
 
 
-def test_score_without_caps_exits_2_before_connecting(monkeypatch, capsys):
-    monkeypatch.setenv("FRISCO_DATABASE_URL", "postgresql://x")
-    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://x")
-    monkeypatch.delenv("FRISCO_DAILY_MODEL_CALLS", raising=False)
+def _fake_gemini(monkeypatch):
+    monkeypatch.setattr(GeminiScorer, "from_env", classmethod(lambda cls, *a, **k: object()))
+
+
+@pytest.mark.parametrize(
+    ("var", "message"),
+    [
+        ("FRISCO_RABBITMQ_URL", "FRISCO_RABBITMQ_URL is not set"),
+        ("FRISCO_DATABASE_URL", "FRISCO_DATABASE_URL is not set"),
+        ("FRISCO_DAILY_MODEL_CALLS", "FRISCO_DAILY_MODEL_CALLS"),
+    ],
+)
+def test_score_with_a_missing_setting_exits_2_naming_it(monkeypatch, capsys, var, message):
+    _score_env(monkeypatch)
+    monkeypatch.delenv(var)
     assert main(["score"]) == 2
-    assert "FRISCO_DAILY_MODEL_CALLS" in capsys.readouterr().err
+    assert message in capsys.readouterr().err
 
 
 def test_score_consumes_the_score_queue(monkeypatch):
-    from frisco.adapters import queue
-
     seen: dict = {}
 
     class Conn:
@@ -100,13 +120,8 @@ def test_score_consumes_the_score_queue(monkeypatch):
         def close(self):
             seen["closed"] = True
 
-    monkeypatch.setenv("FRISCO_DAILY_MODEL_CALLS", "1")
-    monkeypatch.setenv("FRISCO_DAILY_MODEL_TOKENS", "1")
-    from frisco.adapters.model.gemini import GeminiScorer
-
-    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://x")
-    monkeypatch.setenv("FRISCO_DATABASE_URL", "postgresql://x")
-    monkeypatch.setattr(GeminiScorer, "from_env", classmethod(lambda cls, *a, **k: object()))
+    _score_env(monkeypatch)
+    _fake_gemini(monkeypatch)
     monkeypatch.setattr(queue, "connect", lambda: Conn())
     monkeypatch.setattr(queue, "declare", lambda ch: seen.setdefault("declared", ch))
 
@@ -120,31 +135,9 @@ def test_score_consumes_the_score_queue(monkeypatch):
     assert seen["kw"]["max_messages"] == 1
 
 
-# GH-308 review round 1: the score worker's wiring and startup errors.
-SECRET = "S3CRETpw"
-
-
-def _score_env(monkeypatch, tmp_path=None):
-    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://guest:guest@localhost/")
-    monkeypatch.setenv("FRISCO_DATABASE_URL", "postgresql://u:p@localhost/db")
-    monkeypatch.setenv("FRISCO_DAILY_MODEL_CALLS", "1")
-    monkeypatch.setenv("FRISCO_DAILY_MODEL_TOKENS", "1")
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    monkeypatch.setenv("GEMINI_MODEL", "m")
-
-
 def test_score_handler_keeps_an_alias_competitor_mention_end_to_end():
-    from pathlib import Path
-
-    from frisco.adapters.model import InvalidModelOutput
-    from frisco.adapters.model.rules import RulesScorer
-    from frisco.domain import Segment, Speaker, Transcript, load_competitors, load_rubric
-    from frisco.entrypoints.cli import score_handler
-    from frisco.stages.score import Caps, Usage
-
-    config = Path(__file__).resolve().parents[1] / "config"
-    competitors = load_competitors(config / "competitors.toml")
-    rubric = load_rubric(config / "rubrics" / "meddicc.toml")
+    competitors = load_competitors(CONFIG / "competitors.toml")
+    rubric = load_rubric(CONFIG / "rubrics" / "meddicc.toml")
     text = "NGA is the other name on the list, and the board likes the brand."
     transcript = Transcript(segments=[Segment(start=0, end=1, text=text, speaker=Speaker.PROSPECT)])
 
@@ -184,9 +177,6 @@ def test_score_handler_keeps_an_alias_competitor_mention_end_to_end():
 
 
 def test_score_handler_passes_the_release_config_to_the_stage(monkeypatch):
-    from frisco.entrypoints.cli import score_handler
-    from frisco.stages import score as stage
-
     seen: dict = {}
 
     def fake(call_id, **kw):
@@ -200,13 +190,6 @@ def test_score_handler_passes_the_release_config_to_the_stage(monkeypatch):
         competitors=sentinel, releases=sentinel,  # type: ignore[arg-type]
     )  # fmt: skip
     assert seen["releases"] is sentinel and seen["competitors"] is sentinel
-
-
-def test_score_without_a_database_url_exits_2_at_startup(monkeypatch, capsys):
-    _score_env(monkeypatch)
-    monkeypatch.delenv("FRISCO_DATABASE_URL")
-    assert main(["score"]) == 2
-    assert "FRISCO_DATABASE_URL is not set" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("var", ["FRISCO_RABBITMQ_URL", "FRISCO_DATABASE_URL"])
@@ -229,28 +212,21 @@ def test_score_with_a_missing_config_file_exits_2_without_a_traceback(
 
 
 def test_score_without_the_genai_package_exits_2(monkeypatch, capsys):
-    from frisco.adapters.model.gemini import GeminiScorer
-
-    _score_env(monkeypatch)
-
     def no_sdk(cls, *a, **k):
         raise ImportError("No module named google")
 
+    _score_env(monkeypatch)
     monkeypatch.setattr(GeminiScorer, "from_env", classmethod(no_sdk))
     assert main(["score"]) == 2
     assert "google-genai" in capsys.readouterr().err
 
 
 def test_score_connection_errors_name_the_type_only(monkeypatch, capsys):
-    from frisco.adapters import queue
-    from frisco.adapters.model.gemini import GeminiScorer
-
-    _score_env(monkeypatch)
-    monkeypatch.setattr(GeminiScorer, "from_env", classmethod(lambda cls, *a, **k: object()))
-
     def bad_connect():
         raise ValueError(f"bad url amqp://u:{SECRET}@h")
 
+    _score_env(monkeypatch)
+    _fake_gemini(monkeypatch)
     monkeypatch.setattr(queue, "connect", bad_connect)
     assert main(["score"]) == 2
     err = capsys.readouterr().err
