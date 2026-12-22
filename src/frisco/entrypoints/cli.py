@@ -8,10 +8,11 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from frisco.adapters import queue
-from frisco.adapters.model.gemini import ModelConfigError
+from frisco.adapters.model.gemini import GeminiScorer, ModelConfigError
 
 if TYPE_CHECKING:
     from frisco.adapters.model import ModelScorer
+    from frisco.domain import CompetitorConfig, ReleaseConfig
     from frisco.stages.score import Caps, ScoreStore
 
 Handler = Callable[[], int]
@@ -64,47 +65,81 @@ def score_handler(
     model: "ModelScorer",
     fallback: "ModelScorer",
     caps: "Caps",
+    competitors: "CompetitorConfig | None" = None,
+    releases: "ReleaseConfig | None" = None,
 ) -> queue.HandlerResult:
     """Run the score stage for one message and map its outcome for the queue: a cap hit
-    (DEFERRED) keeps the message queued; anything else is done."""
+    (DEFERRED) keeps the message queued; anything else is done. call_date stays out (GH-255)."""
     from frisco.stages.score import Outcome, score_call
 
     outcome = score_call(
-        call_id, store=store, model=model, fallback=fallback, caps=caps, run_id=uuid.uuid4().hex
+        call_id,
+        store=store,
+        model=model,
+        fallback=fallback,
+        caps=caps,
+        run_id=uuid.uuid4().hex,
+        competitors=competitors,
+        releases=releases,
     )
     return queue.HandlerResult.DEFERRED if outcome is Outcome.DEFERRED else queue.HandlerResult.DONE
 
 
+def _fail(message: str) -> int:
+    print(f"frisco score: {message}", file=sys.stderr)
+    return 2
+
+
 def _score(max_messages: int | None) -> int:
-    """`frisco score`: consume frisco.score until idle, a deferral or `max_messages`."""
+    """`frisco score`: a long-running worker on frisco.score. It runs until a deferral (the
+    daily cap), `max_messages`, or it is stopped; it does not exit when the queue is idle.
+    Startup errors exit 2 and name the setting or the error type, never exception text for
+    URLs or connections (it can quote a password)."""
     from pathlib import Path
 
-    from frisco.adapters.db import connect
-    from frisco.adapters.model.gemini import GeminiScorer
+    from frisco.adapters.db import MissingDatabaseUrl, connect, database_url
     from frisco.adapters.model.rules import RulesScorer
     from frisco.adapters.score_store import PostgresScoreStore
-    from frisco.domain import load_competitors, load_rubric
+    from frisco.domain import load_competitors, load_releases, load_rubric
     from frisco.stages.score import Caps
 
     try:
-        queue.rabbitmq_url()  # fail on a missing URL before building anything
+        queue.rabbitmq_url()  # fail on missing settings before building anything
+        database_url()
         caps = Caps.from_env(os.environ)
-        config = Path(os.environ.get(CONFIG_DIR_ENV, "config"))
+    except (queue.MissingRabbitUrl, MissingDatabaseUrl, ValueError) as exc:
+        return _fail(str(exc))  # these messages name a variable, never a value
+    config = Path(os.environ.get(CONFIG_DIR_ENV, "config"))
+    try:
         rubric = load_rubric(config / "rubrics" / "meddicc.toml")
         competitors = load_competitors(config / "competitors.toml")
+        releases = load_releases(config / "releases.toml")
+    except (OSError, ValueError) as exc:
+        return _fail(f"cannot load config from {config} ({type(exc).__name__})")
+    try:
         model = GeminiScorer.from_env(os.environ, rubric, competitors)
-        connection = queue.connect()
-    except (ValueError, queue.MissingRabbitUrl, ModelConfigError) as exc:
-        print(f"frisco score: {exc}", file=sys.stderr)
-        return 2
+    except ModelConfigError as exc:
+        return _fail(str(exc))
+    except ImportError:
+        return _fail("the google-genai package is not installed")
     fallback = RulesScorer(rubric, competitors=competitors)
 
     def handler(call_id: str) -> queue.HandlerResult:
         with connect() as conn:
             return score_handler(
-                call_id, store=PostgresScoreStore(conn), model=model, fallback=fallback, caps=caps
+                call_id,
+                store=PostgresScoreStore(conn),
+                model=model,
+                fallback=fallback,
+                caps=caps,
+                competitors=competitors,
+                releases=releases,
             )
 
+    try:
+        connection = queue.connect()
+    except Exception as exc:  # the text can quote the URL: report the type only
+        return _fail(f"cannot connect to RabbitMQ ({type(exc).__name__})")
     try:
         ch = connection.channel()
         queue.declare(ch)
