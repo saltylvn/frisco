@@ -110,3 +110,16 @@ def test_key_is_never_logged_or_in_errors(caplog):
     assert key not in str(err.value)
     assert key not in caplog.text
     assert key not in repr(GeminiScorer(FakeClient(good_json()), "m", RUBRIC))
+
+
+def test_prompt_asks_for_commitments_as_verbatim_quotes():
+    p = build_prompt(RUBRIC, transcript())
+    assert '"commitments"' in p
+    assert "committed" in p
+
+
+def test_gemini_parses_commitments_and_rules_scorer_returns_none():
+    payload = json.loads(good_json()) | {"commitments": ["the budget is approved"]}
+    out = GeminiScorer(FakeClient(json.dumps(payload)), "m", RUBRIC).score(transcript())
+    assert out.score.commitments == ["the budget is approved"]
+    assert RulesScorer(RUBRIC).score(transcript()).score.commitments == []

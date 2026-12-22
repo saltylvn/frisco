@@ -232,3 +232,102 @@ def test_golden_call_1_expected_next_step_date():
     s = rules_score(load_rubric(RUBRIC_PATH), transcript(" ".join(spoken)), call_date=call)
     assert s.next_step_date == want[1]
     assert s.field_quotes["next_step_date"] == want[2].rstrip(".")
+
+
+# commitments
+CLEAR = "I'll send a pilot plan tomorrow."
+VAGUE = "Will do."
+
+
+def _golden_spoken() -> str:
+    script = (FIXTURES / "golden-call-1.script.txt").read_text()
+    return " ".join(
+        ln.split(": ", 1)[1] for ln in script.splitlines() if ln.startswith(("rep:", "prospect:"))
+    )
+
+
+def test_commitments_default_empty_and_schema_rejects_bad_shapes():
+    assert CallScore.model_validate(valid_payload()).commitments == []
+    ok = CallScore.model_validate(valid_payload() | {"commitments": [CLEAR]})
+    assert ok.commitments == [CLEAR]
+    for bad in ([" "], [""], [1], "send it", [CLEAR] * 11):
+        with pytest.raises(ValidationError):
+            CallScore.model_validate(valid_payload() | {"commitments": bad})
+
+
+def test_unverified_commitment_is_dropped():
+    p = valid_payload() | {"commitments": [CLEAR, "I'll give you a ten percent discount."]}
+    out = flag_unverified(CallScore.model_validate(p), transcript(_golden_spoken()))
+    assert out.commitments == [CLEAR]
+
+
+def test_golden_call_vague_statement_does_not_count():
+    expected = (FIXTURES / "golden-call-1.expected.md").read_text()
+    assert CLEAR in expected and VAGUE in expected
+    spoken = _golden_spoken()
+    assert CLEAR in spoken and VAGUE in spoken  # both verbatim: only the vague one is dropped
+    p = valid_payload() | {"commitments": [VAGUE, CLEAR]}
+    assert flag_unverified(CallScore.model_validate(p), spoken).commitments == [CLEAR]
+
+
+@pytest.mark.parametrize(
+    "hedged", ["Maybe I'll send the plan tomorrow.", "We'll try to have it by Friday, hopefully."]
+)
+def test_hedged_commitment_does_not_count(hedged):
+    p = valid_payload() | {"commitments": [hedged]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(hedged)).commitments == []
+
+
+def test_duplicate_commitments_collapse():
+    p = valid_payload() | {"commitments": [CLEAR, CLEAR]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(CLEAR)).commitments == [CLEAR]
+
+
+def test_rules_fallback_returns_no_commitments():
+    rubric = load_rubric(RUBRIC_PATH)
+    t = transcript(_golden_spoken())
+    assert rules_score(rubric, t, call_date=date(2026, 6, 10)).commitments == []
+
+
+# review round 1: speaker check and hedge word boundaries
+def _two_party() -> Transcript:
+    from frisco.domain import Speaker
+
+    return Transcript(
+        segments=[
+            Segment(start=0, end=1, text=CLEAR, speaker=Speaker.REP),
+            Segment(
+                start=1,
+                end=2,
+                text="We will sign the contract on Friday.",
+                speaker=Speaker.PROSPECT,
+            ),
+        ]
+    )
+
+
+def test_prospect_line_is_not_a_rep_commitment():
+    prospect_line = "We will sign the contract on Friday."
+    p = valid_payload() | {"commitments": [CLEAR, prospect_line]}
+    out = flag_unverified(CallScore.model_validate(p), _two_party())
+    assert out.commitments == [CLEAR]
+
+
+def test_unlabelled_transcript_still_verifies_whole_text():
+    p = valid_payload() | {"commitments": [CLEAR]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(CLEAR)).commitments == [CLEAR]
+
+
+def test_hedge_matches_whole_words_only():
+    kept = "We'll extend the pilot in your country to twenty seats."
+    p = valid_payload() | {"commitments": [kept]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(kept)).commitments == [kept]
+
+
+@pytest.mark.parametrize(
+    "hedged",
+    ["Well, we’ll see about the pilot plan on Friday.", "We'll try to ship the plan Friday."],
+)
+def test_curly_apostrophe_hedge_counts(hedged):
+    p = valid_payload() | {"commitments": [hedged]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(hedged)).commitments == []

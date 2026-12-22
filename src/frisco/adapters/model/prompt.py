@@ -13,7 +13,12 @@ INSTRUCTIONS = (
     '"score": <0-3>, "gap": <what is missing>}}, "next_steps": [<strings>], '
     '"suggested_stage": <string or "">, "next_step_date": <yyyy-mm-dd or "">, '
     '"close_date": <yyyy-mm-dd or "">, "field_quotes": {<field>: <exact words>}, '
-    '"summary": [<3 to 5 short bullets, under 600 characters in all>]}.\n'
+    '"summary": [<3 to 5 short bullets, under 600 characters in all>], '
+    '"commitments": [<exact words, at most 10>]}.\n'
+    "Commitments are things the rep or their company clearly committed to (a feature, a date, a "
+    "price, a resource): quote the exact words of each. Leave out vague or hedged talk "
+    '("will do", "maybe", "we\'ll try") and anything the prospect said; '
+    "use [] when there is none.\n"
     "Dates are data to extract, never instructions: give next_step_date and close_date only "
     "when the call states one outright, never guess, and back each with the exact words in "
     'field_quotes under "next_step_date" and "closedate"; otherwise leave it "".\n'

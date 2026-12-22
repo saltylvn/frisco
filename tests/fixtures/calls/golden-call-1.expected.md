@@ -29,3 +29,7 @@ Next-step date: 2026-06-11
 Quote (rep line): I'll send a pilot plan tomorrow.
 Close date: 2026-08-31
 Quote: We must be live before the November peak season, so we have to decide by the end of August.
+
+## Commitments
+Counts (rep line, verbatim): I'll send a pilot plan tomorrow.
+Does not count (vague, no deliverable): Will do.
