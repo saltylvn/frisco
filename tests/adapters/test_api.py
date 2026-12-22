@@ -1,11 +1,17 @@
 import asyncio
+import logging
+import threading
+import time
+import urllib.error
+import urllib.request
 from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 
 from frisco.adapters.storage import LocalFolderStorage
-from frisco.entrypoints.api import IntakeSettings, create_app
+from frisco.entrypoints import api as api_module
+from frisco.entrypoints.api import IntakeSettings, create_app, server_config
 from frisco.stages.intake import CallRecord
 
 TODAY = date(2026, 12, 22)
@@ -175,6 +181,56 @@ def test_settings_from_env_validate():
         IntakeSettings.from_env({"FRISCO_MAX_AUDIO_MINUTES": "0"})
 
 
+def test_server_config_is_local_h11_asyncio_without_access_log(tmp_path, pub):
+    cfg = server_config(build(tmp_path, pub), "127.0.0.1", 8000)
+    assert (cfg.http, cfg.loop, cfg.host) == ("h11", "asyncio", "127.0.0.1")
+    assert cfg.server_header is False
+    assert cfg.access_log is False
+
+
+def test_default_bind_is_loopback(monkeypatch, tmp_path, pub):
+    captured = {}
+    monkeypatch.setattr(
+        api_module.uvicorn,
+        "Server",
+        lambda cfg: type("S", (), {"run": lambda self: captured.update(h=cfg.host)})(),
+    )
+    api_module.serve(build(tmp_path, pub), {})
+    assert captured["h"] == "127.0.0.1"
+
+
+def test_the_deal_id_never_reaches_the_server_log(tmp_path, pub, make_wav, capfd, caplog):
+    """Runs the real uvicorn with the production config and checks every log stream."""
+    import uvicorn
+
+    secret = "DEAL-SECRET-4242"
+    config = server_config(build(tmp_path, pub), "127.0.0.1", 0)
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    with caplog.at_level(logging.DEBUG):
+        thread.start()
+        deadline = time.monotonic() + 10
+        while not (server.started and server.servers) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert server.started
+        port = server.servers[0].sockets[0].getsockname()[1]
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/calls?deal_id={secret}",
+            data=make_wav(),
+            headers=OCTET,
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            assert resp.status == 201
+            assert resp.headers.get("server") is None
+        server.should_exit = True
+        thread.join(timeout=10)
+    out = capfd.readouterr()
+    assert secret not in out.out + out.err
+    assert secret not in caplog.text
+    assert "intake: call" in caplog.text  # Frisco's own logger did record the call id
+
+
 def _asgi_post(app, query: bytes, pulled: list):
     sent = []
 
@@ -229,3 +285,11 @@ def test_a_repeat_with_a_different_call_date_is_a_409(client, pub, make_wav):
     again = client.post("/calls?deal_id=D1", content=data, headers=OCTET)
     assert again.status_code == 200
     assert again.json()["call_id"] == ok.json()["call_id"]
+
+
+def test_a_bad_port_names_the_variable():
+    assert api_module.api_port({}) == 8000
+    assert api_module.api_port({"FRISCO_API_PORT": "9000"}) == 9000
+    for bad in ("abc", "0", "70000", ""):
+        with pytest.raises(ValueError, match="FRISCO_API_PORT"):
+            api_module.api_port({"FRISCO_API_PORT": bad})
