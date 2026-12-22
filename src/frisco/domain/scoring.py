@@ -3,6 +3,7 @@
 Pure functions; the only I/O is `load_rubric`, which reads one TOML file with stdlib tomllib.
 """
 
+import re
 import tomllib
 from collections.abc import Mapping
 from datetime import date
@@ -12,7 +13,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from frisco.domain.dates import find_dates
-from frisco.domain.transcript import Transcript, verify_quote
+from frisco.domain.transcript import Speaker, Transcript, verify_quote
 
 LETTER_KEYS = (
     "metrics",
@@ -121,10 +122,24 @@ class CallScore(BaseModel):
         return v
 
 
+_HEDGE_RE = re.compile(r"\b(?:" + "|".join(re.escape(h) for h in _HEDGES) + r")\b")
+
+
 def is_concrete_commitment(quote: str) -> bool:
-    """A promise worth carrying into a handoff: long enough to name a deliverable, not hedged."""
-    low = quote.casefold()
-    return len(quote.split()) >= MIN_COMMITMENT_WORDS and not any(h in low for h in _HEDGES)
+    """A promise worth carrying into a handoff: long enough to name a deliverable, not hedged.
+
+    Hedges match whole words only ("country to" is not "try to"); curly apostrophes count as
+    straight ones.
+    """
+    low = quote.casefold().replace("\u2019", "'")
+    return len(quote.split()) >= MIN_COMMITMENT_WORDS and not _HEDGE_RE.search(low)
+
+
+def _rep_view(transcript: Transcript | str) -> Transcript | str:
+    """Only what the rep said, when segments carry speaker labels; else the transcript as is."""
+    if isinstance(transcript, str) or not any(s.speaker for s in transcript.segments):
+        return transcript
+    return Transcript(segments=[s for s in transcript.segments if s.speaker == Speaker.REP])
 
 
 def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore:
@@ -132,14 +147,15 @@ def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore
 
     A letter scored 0 with a blank quote claims no evidence, so it is not flagged.
     A stated date whose quote is not in the transcript is dropped (blank beats a guess).
-    A commitment is kept only if its quote verifies, is concrete (not vague or hedged) and is
-    not a repeat.
+    A commitment is kept only if its quote verifies in the rep's own segments, is concrete
+    (not vague or hedged) and is not a repeat.
     """
+    rep_said = _rep_view(transcript)
     commitments = list(
         dict.fromkeys(
             c.strip()
             for c in score.commitments
-            if verify_quote(c, transcript) and is_concrete_commitment(c)
+            if verify_quote(c, rep_said) and is_concrete_commitment(c)
         )
     )
     dropped: dict[str, str] = {}

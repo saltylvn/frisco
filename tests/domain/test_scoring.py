@@ -287,3 +287,47 @@ def test_rules_fallback_returns_no_commitments():
     rubric = load_rubric(RUBRIC_PATH)
     t = transcript(_golden_spoken())
     assert rules_score(rubric, t, call_date=date(2026, 6, 10)).commitments == []
+
+
+# review round 1: speaker check and hedge word boundaries
+def _two_party() -> Transcript:
+    from frisco.domain import Speaker
+
+    return Transcript(
+        segments=[
+            Segment(start=0, end=1, text=CLEAR, speaker=Speaker.REP),
+            Segment(
+                start=1,
+                end=2,
+                text="We will sign the contract on Friday.",
+                speaker=Speaker.PROSPECT,
+            ),
+        ]
+    )
+
+
+def test_prospect_line_is_not_a_rep_commitment():
+    prospect_line = "We will sign the contract on Friday."
+    p = valid_payload() | {"commitments": [CLEAR, prospect_line]}
+    out = flag_unverified(CallScore.model_validate(p), _two_party())
+    assert out.commitments == [CLEAR]
+
+
+def test_unlabelled_transcript_still_verifies_whole_text():
+    p = valid_payload() | {"commitments": [CLEAR]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(CLEAR)).commitments == [CLEAR]
+
+
+def test_hedge_matches_whole_words_only():
+    kept = "We'll extend the pilot in your country to twenty seats."
+    p = valid_payload() | {"commitments": [kept]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(kept)).commitments == [kept]
+
+
+@pytest.mark.parametrize(
+    "hedged",
+    ["Well, we’ll see about the pilot plan on Friday.", "We'll try to ship the plan Friday."],
+)
+def test_curly_apostrophe_hedge_counts(hedged):
+    p = valid_payload() | {"commitments": [hedged]}
+    assert flag_unverified(CallScore.model_validate(p), transcript(hedged)).commitments == []
