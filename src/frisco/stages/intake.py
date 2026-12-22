@@ -12,12 +12,13 @@ import re
 import uuid
 import wave
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Protocol
 
 from frisco.adapters.storage import Storage
 
 DEAL_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
+REQUIRED_RATE = 16000  # the Whisper adapter accepts nothing else
 CALL_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -38,6 +39,7 @@ class PublishFailed(RuntimeError):
 class CallRecord:
     call_id: str
     published: bool
+    call_date: date | None = None
 
 
 class CallStore(Protocol):
@@ -87,7 +89,7 @@ def parse_call_date(value: str | None, today: date) -> date | None:
         parsed = date.fromisoformat(value)
     except ValueError:
         raise IntakeError(400, "call_date is not a real date") from None
-    if parsed > today:
+    if parsed > today + timedelta(days=1):  # a day of slack for callers ahead of UTC
         raise IntakeError(400, "call_date cannot be in the future")
     return parsed
 
@@ -104,7 +106,9 @@ def check_wav(data: bytes, max_minutes: int) -> None:
         raise IntakeError(422, "the audio must be stereo (rep on the left, prospect on the right)")
     if width != 2:
         raise IntakeError(422, "the audio must be a 16-bit WAV")
-    if rate <= 0 or frames == 0:
+    if rate != REQUIRED_RATE:
+        raise IntakeError(422, "the audio must be sampled at 16 kHz (the transcriber needs it)")
+    if frames == 0:
         raise IntakeError(422, "the WAV has no audio")
     if frames / rate > max_minutes * 60:
         raise IntakeError(413, f"the call is longer than {max_minutes} minutes")
@@ -133,6 +137,9 @@ def receive_call(
         storage.put(audio_key, data)
         record = store.create(call_id, audio_key, deal, content_hash, when)
         created = record.call_id == call_id  # False if a concurrent twin won the insert
+    if when is not None and when != record.call_date:
+        # A repeat never changes the stored row; an omitted date is a normal repeat.
+        raise IntakeError(409, "this upload exists with a different call_date; it is not changed")
     if not record.published:
         try:
             publisher.publish(record.call_id)

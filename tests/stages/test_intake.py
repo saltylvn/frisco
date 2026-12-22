@@ -22,7 +22,7 @@ class FakeStore:
 
     def find(self, deal_id, content_hash):
         row = self.rows.get((deal_id, content_hash))
-        return CallRecord(row["call_id"], row["published"]) if row else None
+        return CallRecord(row["call_id"], row["published"], row["call_date"]) if row else None
 
     def create(self, call_id, audio_key, deal_id, content_hash, call_date):
         self.order.append("create")
@@ -35,7 +35,7 @@ class FakeStore:
                 "published": False,
             },
         )
-        return CallRecord(row["call_id"], row["published"])
+        return CallRecord(row["call_id"], row["published"], row["call_date"])
 
     def mark_published(self, call_id):
         self.order.append("mark")
@@ -113,10 +113,19 @@ def test_not_a_wav_is_415_and_wrong_width_is_422(parts, make_wav):
 
 def test_over_the_minutes_limit_is_413(parts, make_wav):
     with pytest.raises(IntakeError) as err:
-        receive(parts, make_wav(rate=800, seconds=130), max_minutes=2)
+        receive(parts, make_wav(seconds=61), max_minutes=1)
     assert err.value.status == 413
-    assert "2 minutes" in err.value.message
-    receive(parts, make_wav(rate=800, seconds=110), max_minutes=2)  # under it is fine
+    assert "1 minutes" in err.value.message
+    receive(parts, make_wav(seconds=59), max_minutes=1)  # under it is fine
+
+
+@pytest.mark.parametrize("rate", [8000, 44100, 48000])
+def test_a_sample_rate_other_than_16khz_is_a_422_naming_16khz(parts, make_wav, rate):
+    with pytest.raises(IntakeError) as err:
+        receive(parts, make_wav(rate=rate))
+    assert err.value.status == 422
+    assert "16 kHz" in err.value.message
+    assert parts[2].sent == []
 
 
 def test_a_repeated_upload_returns_the_same_call_and_publishes_once(parts, make_wav):
@@ -143,7 +152,7 @@ def test_a_failed_publish_is_recovered_by_repeating_the_upload(parts, make_wav):
 
 
 @pytest.mark.parametrize(
-    "value", ["2026-13-01", "22/12/2026", "2026-1-5", "yesterday", "2026-12-23"]
+    "value", ["2026-13-01", "22/12/2026", "2026-1-5", "yesterday", "2026-12-24"]
 )
 def test_invalid_or_future_call_date_is_a_400(value):
     with pytest.raises(IntakeError) as err:
@@ -164,3 +173,43 @@ def test_the_storage_key_never_comes_from_user_input(parts, make_wav):
     receipt = receive(parts, make_wav(), deal_id="evil-deal_1")
     row = next(iter(parts[1].rows.values()))
     assert row["audio_key"] == f"calls/{receipt.call_id}.wav"
+
+
+def test_call_date_may_be_one_day_ahead_of_utc_but_no_more():
+    assert parse_call_date("2026-12-23", TODAY) == date(2026, 12, 23)  # ahead-of-UTC callers
+    with pytest.raises(IntakeError) as err:
+        parse_call_date("2026-12-24", TODAY)
+    assert err.value.status == 400
+
+
+def test_a_repeat_with_a_different_call_date_is_a_409_and_changes_nothing(parts, make_wav):
+    data = make_wav()
+    first = receive(parts, data, call_date="2026-12-01")
+    with pytest.raises(IntakeError) as err:
+        receive(parts, data, call_date="2026-12-02")
+    assert err.value.status == 409
+    assert "call_date" in err.value.message
+    row = next(iter(parts[1].rows.values()))
+    assert row["call_date"] == date(2026, 12, 1)
+    assert receive(parts, data, call_date="2026-12-01").call_id == first.call_id  # same date
+    assert receive(parts, data).call_id == first.call_id  # omitted: a normal repeat
+
+
+def test_adding_a_call_date_to_a_repeat_that_had_none_is_a_409(parts, make_wav):
+    data = make_wav()
+    receive(parts, data)
+    with pytest.raises(IntakeError) as err:
+        receive(parts, data, call_date="2026-12-01")
+    assert err.value.status == 409
+    assert next(iter(parts[1].rows.values()))["call_date"] is None
+    assert receive(parts, data).call_id  # none on both is a normal repeat
+
+
+def test_a_409_does_not_publish_an_unpublished_call(parts, make_wav):
+    parts[2].fail = 1
+    data = make_wav()
+    with pytest.raises(PublishFailed):
+        receive(parts, data, call_date="2026-12-01")
+    with pytest.raises(IntakeError):
+        receive(parts, data, call_date="2026-12-02")
+    assert parts[2].sent == []

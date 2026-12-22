@@ -10,7 +10,7 @@ def make_wav() -> Callable[..., bytes]:
     """Build a tiny synthetic WAV (silence plus a marker sample). No real audio anywhere."""
 
     def build(
-        *, channels: int = 2, width: int = 2, rate: int = 8000, seconds: float = 0.1, tag: int = 1
+        *, channels: int = 2, width: int = 2, rate: int = 16000, seconds: float = 0.1, tag: int = 1
     ) -> bytes:
         frame = tag.to_bytes(width, "little", signed=True) * channels
         buf = io.BytesIO()

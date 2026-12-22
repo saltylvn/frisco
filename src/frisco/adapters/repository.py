@@ -140,8 +140,8 @@ class PostgresIntakeStore:
     @staticmethod
     def _select(conn: psycopg.Connection, deal_id: str, content_hash: str) -> CallRecord | None:
         row = conn.execute(
-            "SELECT call_id, published_at IS NOT NULL FROM calls"
+            "SELECT call_id, published_at IS NOT NULL, call_date FROM calls"
             " WHERE deal_id = %s AND content_hash = %s",
             (deal_id, content_hash),
         ).fetchone()
-        return CallRecord(call_id=row[0], published=row[1]) if row else None
+        return CallRecord(call_id=row[0], published=row[1], call_date=row[2]) if row else None
