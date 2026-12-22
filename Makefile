@@ -1,4 +1,4 @@
-.PHONY: check lint test fmt migrate
+.PHONY: check lint test test-slow fmt migrate
 
 check: lint test
 
@@ -8,6 +8,10 @@ lint:
 
 test:
 	uv run pytest -v -rs
+
+# Golden call 1 through real faster-whisper; needs the model.
+test-slow:
+	uv run --group whisper pytest -m slow -v -s -rs
 
 fmt:
 	uv run ruff check --fix .

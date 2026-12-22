@@ -20,6 +20,10 @@ dev = [
     "ruff==0.17.7",
     "testcontainers[postgres,rabbitmq]==4.15.0",
 ]
+# Transcriber image only (toolbox/registry.md: faster-whisper 1.2.1). Kept out of the slim image.
+whisper = [
+    "faster-whisper==1.2.1",
+]
 
 [build-system]
 requires = ["hatchling==1.27.0"]
@@ -30,6 +34,8 @@ packages = ["src/frisco"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: loads the Whisper model; run with `make test-slow`"]
+addopts = "-m 'not slow'"
 pythonpath = ["src"]
 
 [tool.ruff]
