@@ -31,6 +31,13 @@ ALLOWED_DEAL_FIELDS = ("dealstage", "next_step", "closedate", "next_step_date", 
 
 
 SUMMARY_MAX_CHARS = 600
+MAX_COMMITMENTS = 10
+MIN_COMMITMENT_WORDS = 4  # "Will do." names no deliverable, so it is not a commitment
+# A hedge turns a promise into a hope: such a quote never counts.
+_HEDGES = (
+    "maybe", "might", "perhaps", "probably", "hopefully", "i think", "we'll see",
+    "try to", "look into", "see if", "possibly",
+)  # fmt: skip
 # CallScore date field -> the field_quotes key that must back it (the HubSpot field names).
 DATE_QUOTE_KEYS = {"next_step_date": "next_step_date", "close_date": "closedate"}
 
@@ -75,6 +82,15 @@ class CallScore(BaseModel):
     field_quotes: dict[str, str] = Field(default_factory=dict)
     # 3 to 5 bullets, under 600 characters in all; empty when no summary was produced.
     summary: list[str] = Field(default_factory=list)
+    # Verbatim quotes of what the rep or company committed to (feature, date, price, resource).
+    commitments: list[str] = Field(default_factory=list, max_length=MAX_COMMITMENTS)
+
+    @field_validator("commitments")
+    @classmethod
+    def _commitments_not_blank(cls, v: list[str]) -> list[str]:
+        if any(not c.strip() for c in v):
+            raise ValueError("commitments must be non-blank quotes")
+        return v
 
     @field_validator("summary")
     @classmethod
@@ -105,12 +121,27 @@ class CallScore(BaseModel):
         return v
 
 
+def is_concrete_commitment(quote: str) -> bool:
+    """A promise worth carrying into a handoff: long enough to name a deliverable, not hedged."""
+    low = quote.casefold()
+    return len(quote.split()) >= MIN_COMMITMENT_WORDS and not any(h in low for h in _HEDGES)
+
+
 def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore:
     """Return a copy where every letter with a quote that fails verify_quote needs review.
 
     A letter scored 0 with a blank quote claims no evidence, so it is not flagged.
     A stated date whose quote is not in the transcript is dropped (blank beats a guess).
+    A commitment is kept only if its quote verifies, is concrete (not vague or hedged) and is
+    not a repeat.
     """
+    commitments = list(
+        dict.fromkeys(
+            c.strip()
+            for c in score.commitments
+            if verify_quote(c, transcript) and is_concrete_commitment(c)
+        )
+    )
     dropped: dict[str, str] = {}
     quotes = dict(score.field_quotes)
     for date_field, quote_key in DATE_QUOTE_KEYS.items():
@@ -122,7 +153,14 @@ def flag_unverified(score: CallScore, transcript: Transcript | str) -> CallScore
         claims_evidence = bool(ls.evidence_quote.strip()) or ls.score > 0
         bad = claims_evidence and not verify_quote(ls.evidence_quote, transcript)
         letters[key] = ls.model_copy(update={"needs_review": ls.needs_review or bad})
-    return score.model_copy(update={"letters": letters, "field_quotes": quotes, **dropped})
+    return score.model_copy(
+        update={
+            "letters": letters,
+            "field_quotes": quotes,
+            "commitments": commitments,
+            **dropped,
+        }
+    )
 
 
 def _sentences(text: str) -> list[str]:
