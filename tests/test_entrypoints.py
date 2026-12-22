@@ -35,3 +35,23 @@ def test_module_runs_as_process(name):
     )
     assert result.returncode == 0
     assert "not implemented" in result.stdout
+
+
+def test_replay_reports_moved_messages(monkeypatch, capsys):
+    from frisco.adapters import queue
+
+    monkeypatch.setattr(queue, "replay_dead_letters", lambda stage: 2)
+    assert main(["replay", "score"]) == 0
+    assert "moved 2 message(s) from frisco.score.dlq" in capsys.readouterr().out
+
+
+def test_replay_without_a_broker_url_exits_2(monkeypatch, capsys):
+    monkeypatch.delenv("FRISCO_RABBITMQ_URL", raising=False)
+    assert main(["replay", "transcribe"]) == 2
+    assert "FRISCO_RABBITMQ_URL is not set" in capsys.readouterr().err
+
+
+def test_replay_rejects_an_unknown_stage():
+    with pytest.raises(SystemExit) as exit_info:
+        main(["replay", "nope"])
+    assert exit_info.value.code == 2
