@@ -157,8 +157,8 @@ def _verified_mentions(
 ) -> list[Mention]:
     """Mentions whose quote the buyer said (or, unlabelled, appears in the call), deduplicated.
 
-    A competitor name must be a configured name or alias (stored under its configured name), or
-    appear inside its own verified quote; any other name is dropped.
+    A competitor name must appear inside its own verified quote. A configured name counts when
+    its name or any alias is in the quote, and is stored under the configured name.
     """
     buyer_said = _prospect_view(transcript)
     labelled = buyer_said is not transcript
@@ -170,6 +170,9 @@ def _verified_mentions(
         if m.kind == "competitor":
             canonical = competitors.canonical(name) if competitors else None
             if canonical:
+                # Configured: its name or one of its aliases must be inside the quote too.
+                if competitors is None or canonical not in competitors.find_in(m.quote):
+                    continue
                 name = canonical
             elif not name_in(name, m.quote):
                 continue
@@ -200,7 +203,7 @@ def flag_unverified(
     A commitment is kept only if its quote verifies in the rep's own segments, is concrete
     (not vague or hedged) and is not a repeat.
     A mention is kept only if its quote verifies in the buyer's own segments and a competitor
-    name is configured or inside that quote; each kept mention records who said it.
+    name (or a configured alias) is inside that quote; each kept mention records who said it.
     """
     rep_said = _rep_view(transcript)
     commitments = list(

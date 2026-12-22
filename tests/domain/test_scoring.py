@@ -425,6 +425,17 @@ def test_unknown_competitor_name_needs_to_be_inside_its_quote():
     assert _flag([_mention(name="Zenith Forecasting", quote=q)], t, cfg=False)
 
 
+def test_configured_name_not_in_its_quote_is_dropped():
+    # The model may pin a configured name on a quote that never names it ("price is too high").
+    assert _flag([_mention(quote=PRICE)]) == []
+    assert _flag([_mention(name="NGA", quote=PRICE)]) == []
+
+
+def test_alias_in_quote_maps_to_the_configured_name():
+    got = _flag([_mention(name="Northgate Analytics", quote=ALIAS)])
+    assert [m.name for m in got] == ["Northgate Analytics"]
+
+
 def test_competitor_name_matches_on_word_boundaries():
     q = "Our Angara rollout is the priority."  # "nga" sits inside "Angara"
     assert _flag([_mention(name="Nga", quote=q)], transcript(q), cfg=False) == []
