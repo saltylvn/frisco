@@ -1,0 +1,4 @@
+# Closed-lost revival: when a lost deal is due, from the condition the buyer stated.
+
+# A revisit with a stated date is due this many days before that date, and from then on.
+lead_days = 14
