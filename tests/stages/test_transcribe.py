@@ -139,3 +139,15 @@ def test_transcript_text_is_never_logged(storage, caplog):
     caplog.set_level(logging.DEBUG)
     transcribe_call("c1", storage=storage, store=FakeStore(), transcriber=FakeTranscriber())
     assert "SECRET-TEXT" not in caplog.text
+
+
+def test_dockerfile_model_revision_matches_adapter():
+    from pathlib import Path
+
+    from frisco.adapters.whisper import MODEL_REVISION
+
+    text = (Path(__file__).parents[2] / "Dockerfile.transcriber").read_text()
+    assert f"ARG MODEL_REVISION={MODEL_REVISION}" in text
+    assert text.count("HF_HUB_DISABLE_IMPLICIT_TOKEN=1") == 2  # build and runtime stage
+    assert text.count("HF_XET_TELEMETRY_ENABLED=0") == 2
+    assert "HF_HUB_OFFLINE=1" in text.split("\nFROM ")[-1]  # runtime stage only
