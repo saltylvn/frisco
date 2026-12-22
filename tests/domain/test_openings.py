@@ -140,3 +140,41 @@ def test_parse_trims_openings_to_the_cap_keeping_the_first():
 def test_rules_fallback_returns_no_openings():
     rubric = load_rubric(ROOT / "config" / "rubrics" / "meddicc.toml")
     assert rules_score(rubric, _call(), call_date=CALL_DATE).openings == []
+
+
+def _flag_text(kind: str, quote: str, call_date: date = CALL_DATE) -> list:
+    t = Transcript(segments=[Segment(start=0, end=1, text=quote, speaker=Speaker.PROSPECT)])
+    score = CallScore.model_validate(_payload() | {"openings": [_opening(kind, quote)]})
+    return flag_unverified(score, t, call_date=call_date, releases=RELEASES).openings
+
+
+def test_parse_ignores_model_date_and_feature_so_no_opening_is_lost_to_them():
+    items = [
+        _opening("do_not_contact", DNC, date=None),
+        _opening("revisit", DATED, date="January 15", feature=7),
+    ]
+    score, dropped = parse_call_score(_payload() | {"openings": items})
+    assert [o.kind for o in score.openings] == ["do_not_contact", "revisit"]
+    assert all(o.date == "" and o.feature == "" for o in score.openings) and dropped == {}
+
+
+def test_quote_with_two_distinct_dates_gets_no_date():
+    q = "We signed with Northgate on March 3, so come back at the end of June."
+    (got,) = _flag_text("revisit", q)
+    assert got.date == "" and got.quote == q
+
+
+def test_dates_not_after_the_call_are_ignored_for_a_revisit():
+    q = "We can't decide today, so come back on January 15."
+    (got,) = _flag_text("revisit", q)
+    assert got.date == "2027-01-15"
+    (got,) = _flag_text("revisit", "Let's talk today.")
+    assert got.date == ""
+
+
+def test_trim_keeps_every_do_not_contact_then_fills_in_order():
+    items = [_opening("revisit", f"quote {i}") for i in range(10)]
+    items.append(_opening("do_not_contact", DNC))
+    score, dropped = parse_call_score(_payload() | {"openings": items})
+    assert [o.quote for o in score.openings] == [DNC, *(f"quote {i}" for i in range(9))]
+    assert dropped == {"openings": 1}

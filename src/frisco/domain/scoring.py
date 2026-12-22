@@ -155,7 +155,19 @@ def parse_call_score(raw: Any) -> tuple[CallScore, dict[str, int]]:
         items = raw.get(key)
         if not isinstance(items, list):
             continue  # missing or the wrong shape: let CallScore decide
-        kept = [i for i in items if valid(i)][:cap]
+        if key == "openings":  # triggers are set by verification, never taken from the model
+            items = [
+                {k: v for k, v in i.items() if k not in ("date", "feature")}
+                if isinstance(i, dict)
+                else i
+                for i in items
+            ]
+        kept = [i for i in items if valid(i)]
+        if key == "openings":  # a "do not contact" must survive the cap
+            kept = [i for i in kept if i["kind"] == "do_not_contact"] + [
+                i for i in kept if i["kind"] != "do_not_contact"
+            ]
+        kept = kept[:cap]
         if len(kept) != len(items):
             dropped[key] = len(items) - len(kept)
         raw[key] = kept
@@ -269,7 +281,9 @@ def _verified_openings(
         when, feature = "", ""
         if o.kind == "revisit":
             found = find_dates(quote, call_date) if call_date else []
-            when = found[0][1] if found else ""
+            # Only dates after the call count; two different ones are ambiguous: no date.
+            later = {iso for _, iso in found if call_date and date.fromisoformat(iso) > call_date}
+            when = next(iter(later)) if len(later) == 1 else ""
             named = releases.find_in(quote) if releases else []
             feature = named[0] if named else ""
         out.setdefault(
