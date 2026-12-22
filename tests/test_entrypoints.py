@@ -17,7 +17,10 @@ def test_help_lists_all_commands(capsys):
         assert name in out
 
 
-@pytest.mark.parametrize("name", COMMANDS)
+STUBS = ["api", "score"]
+
+
+@pytest.mark.parametrize("name", STUBS)
 def test_each_entrypoint_is_a_stub_that_exits_zero(name, capsys):
     assert main([name]) == 0
     out = capsys.readouterr().out
@@ -25,7 +28,19 @@ def test_each_entrypoint_is_a_stub_that_exits_zero(name, capsys):
     assert "not implemented" in out
 
 
-@pytest.mark.parametrize("name", COMMANDS)
+def test_transcribe_needs_a_call_id():
+    with pytest.raises(SystemExit) as exit_info:
+        main(["transcribe"])
+    assert exit_info.value.code == 2
+
+
+def test_transcribe_without_storage_root_fails_clearly(monkeypatch, capsys):
+    monkeypatch.delenv("FRISCO_STORAGE_ROOT", raising=False)
+    assert main(["transcribe", "c1"]) == 2
+    assert "FRISCO_STORAGE_ROOT" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", STUBS)
 def test_module_runs_as_process(name):
     result = subprocess.run(
         [sys.executable, "-m", "frisco.entrypoints.cli", name],
