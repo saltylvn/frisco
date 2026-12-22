@@ -126,7 +126,7 @@ def build_handoff_brief(
         commitments=commitments,
         open_risks=list(open_risks),
         calls=[CallRef(call_id=c.call_id, call_date=c.call_date) for c in ordered],
-        gaps=[k for k in LETTER_KEYS if k not in best],
+        gaps=[k for k in _LABELS if k not in best],
         no_calls=not ordered,
     )
 
@@ -137,8 +137,9 @@ def _title(b: HandoffBrief) -> str:
 
 def _sections(b: HandoffBrief) -> list[tuple[str, list[str]]]:
     """(heading, lines) pairs shared by both renderers; lines are raw, escaped by the caller."""
+    risks = ("Open risks", [r.reason for r in b.open_risks] or ["None open"])
     if b.no_calls:
-        return [("Calls", [NO_CALLS])]
+        return [("Calls", [NO_CALLS]), risks]
     items = (b.pain_and_metrics, b.people, b.criteria_and_process)
     out: list[tuple[str, list[str]]] = []
     for (title, _), found in zip(_GROUPS, items, strict=True):
@@ -153,7 +154,9 @@ def _sections(b: HandoffBrief) -> list[tuple[str, list[str]]]:
             or ["No commitments found in recorded calls"],
         )
     )
-    out.append(("Open risks", [r.reason for r in b.open_risks] or ["None open"]))
+    out.append(risks)
+    if b.gaps:
+        out.append(("Still to confirm", [_LABELS[k] for k in b.gaps]))
     out.append(("Built from", [f"{c.call_id} ({c.call_date.isoformat()})" for c in b.calls]))
     return out
 
@@ -167,12 +170,43 @@ def handoff_note_html(b: HandoffBrief) -> str:
     return "".join(parts)
 
 
+SECTION_MAX_CHARS = 2900  # Slack allows 3000 per section text; margin for the heading
+MAX_BLOCKS = 50
+
+
+def _chunks(heading: str, lines: list[str], omitted: int) -> list[str]:
+    """Pack lines into texts under the Slack limit; a line is never split."""
+    shown = [f"\u2022 {_esc(x)}" for x in lines]
+    if omitted:
+        shown.append(f"+{omitted} more, see the HubSpot note")
+    texts: list[str] = []
+    cur = f"*{_esc(heading)}*"
+    for line in shown:
+        if len(cur) + 1 + len(line) > SECTION_MAX_CHARS and "\n" in cur:
+            texts.append(cur)
+            cur = f"*{_esc(heading)} (cont.)*"
+        cur += "\n" + line
+    texts.append(cur)
+    return texts
+
+
 def handoff_blocks(b: HandoffBrief) -> list[dict]:
-    """Block Kit message: a header, then a section per heading."""
+    """Block Kit message: a header, then sections. Sections split across blocks at line
+    breaks, and the message is cut to 50 blocks with a "+N more" line."""
+    secs = [[h, list(lines), 0] for h, lines in _sections(b)]
+    # A line too long for one block cannot be shown whole: count it as omitted.
+    for sec in secs:
+        keep = [x for x in sec[1] if len(_esc(x)) + 2 <= SECTION_MAX_CHARS - 100]
+        sec[2] = len(sec[1]) - len(keep)
+        sec[1] = keep
+    while True:
+        chunks = [_chunks(h, lines, om) for h, lines, om in secs]
+        if 1 + sum(len(c) for c in chunks) <= MAX_BLOCKS:
+            break
+        big = max(range(len(secs)), key=lambda i: len(chunks[i]))
+        secs[big][1].pop()
+        secs[big][2] += 1
     blocks: list[dict] = [{"type": "header", "text": {"type": "plain_text", "text": _title(b)}}]
-    for heading, lines in _sections(b):
-        body = "\n".join(f"\u2022 {_esc(x)}" for x in lines)
-        blocks.append(
-            {"type": "section", "text": {"type": "mrkdwn", "text": f"*{_esc(heading)}*\n{body}"}}
-        )
+    for texts in chunks:
+        blocks += [{"type": "section", "text": {"type": "mrkdwn", "text": t}} for t in texts]
     return blocks
