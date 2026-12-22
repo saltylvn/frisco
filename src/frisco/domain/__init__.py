@@ -8,6 +8,13 @@ from frisco.domain.evidence import (
     evidence_blocks,
     format_mmss,
 )
+from frisco.domain.handoff import (
+    HandoffBrief,
+    HandoffKind,
+    build_handoff_brief,
+    handoff_blocks,
+    handoff_note_html,
+)
 from frisco.domain.icp import (
     AccountScore,
     CriterionScore,
@@ -52,6 +59,11 @@ from frisco.domain.scoring import (
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
+    "HandoffBrief",
+    "HandoffKind",
+    "build_handoff_brief",
+    "handoff_blocks",
+    "handoff_note_html",
     "FieldEvidence",
     "NoteField",
     "build_field_evidence",
