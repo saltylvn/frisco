@@ -3,12 +3,20 @@
 import argparse
 import os
 import sys
+import uuid
 from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
 
 from frisco.adapters import queue
+from frisco.adapters.model.gemini import ModelConfigError
+
+if TYPE_CHECKING:
+    from frisco.adapters.model import ModelScorer
+    from frisco.stages.score import Caps, ScoreStore
 
 Handler = Callable[[], int]
 STORAGE_ROOT_ENV = "FRISCO_STORAGE_ROOT"
+CONFIG_DIR_ENV = "FRISCO_CONFIG_DIR"
 
 
 def _stub(name: str) -> Handler:
@@ -21,7 +29,6 @@ def _stub(name: str) -> Handler:
 
 COMMANDS: dict[str, tuple[str, Handler]] = {
     "api": ("Run the intake API.", _stub("api")),
-    "score": ("Run the scoring stage.", _stub("score")),
 }
 
 
@@ -50,6 +57,64 @@ def _transcribe(call_id: str) -> int:
     return 0
 
 
+def score_handler(
+    call_id: str,
+    *,
+    store: "ScoreStore",
+    model: "ModelScorer",
+    fallback: "ModelScorer",
+    caps: "Caps",
+) -> queue.HandlerResult:
+    """Run the score stage for one message and map its outcome for the queue: a cap hit
+    (DEFERRED) keeps the message queued; anything else is done."""
+    from frisco.stages.score import Outcome, score_call
+
+    outcome = score_call(
+        call_id, store=store, model=model, fallback=fallback, caps=caps, run_id=uuid.uuid4().hex
+    )
+    return queue.HandlerResult.DEFERRED if outcome is Outcome.DEFERRED else queue.HandlerResult.DONE
+
+
+def _score(max_messages: int | None) -> int:
+    """`frisco score`: consume frisco.score until idle, a deferral or `max_messages`."""
+    from pathlib import Path
+
+    from frisco.adapters.db import connect
+    from frisco.adapters.model.gemini import GeminiScorer
+    from frisco.adapters.model.rules import RulesScorer
+    from frisco.adapters.score_store import PostgresScoreStore
+    from frisco.domain import load_competitors, load_rubric
+    from frisco.stages.score import Caps
+
+    try:
+        queue.rabbitmq_url()  # fail on a missing URL before building anything
+        caps = Caps.from_env(os.environ)
+        config = Path(os.environ.get(CONFIG_DIR_ENV, "config"))
+        rubric = load_rubric(config / "rubrics" / "meddicc.toml")
+        competitors = load_competitors(config / "competitors.toml")
+        model = GeminiScorer.from_env(os.environ, rubric, competitors)
+        connection = queue.connect()
+    except (ValueError, queue.MissingRabbitUrl, ModelConfigError) as exc:
+        print(f"frisco score: {exc}", file=sys.stderr)
+        return 2
+    fallback = RulesScorer(rubric, competitors=competitors)
+
+    def handler(call_id: str) -> queue.HandlerResult:
+        with connect() as conn:
+            return score_handler(
+                call_id, store=PostgresScoreStore(conn), model=model, fallback=fallback, caps=caps
+            )
+
+    try:
+        ch = connection.channel()
+        queue.declare(ch)
+        handled = queue.consume(ch, "score", handler, max_messages=max_messages)
+    finally:
+        connection.close()
+    print(f"frisco score: handled {handled} message(s)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="frisco", description="Frisco call intelligence.")
     sub = parser.add_subparsers(
@@ -60,6 +125,9 @@ def build_parser() -> argparse.ArgumentParser:
     transcribe_help = "Transcribe one call by id."
     transcribe = sub.add_parser("transcribe", help=transcribe_help, description=transcribe_help)
     transcribe.add_argument("call_id", help="id of a received call")
+    score_help = "Run the scoring worker on the frisco.score queue."
+    score = sub.add_parser("score", help=score_help, description=score_help)
+    score.add_argument("--max-messages", type=int, default=None, help="stop after N messages")
     replay_help = "Move dead-lettered messages of a stage back to its queue."
     replay = sub.add_parser("replay", help=replay_help, description=replay_help)
     replay.add_argument("stage", choices=queue.STAGES)
@@ -81,6 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "transcribe":
         return _transcribe(args.call_id)
+    if args.command == "score":
+        return _score(args.max_messages)
     if args.command == "replay":
         return _replay(args.stage)
     return args.handler()

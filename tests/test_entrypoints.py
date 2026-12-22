@@ -17,7 +17,7 @@ def test_help_lists_all_commands(capsys):
         assert name in out
 
 
-STUBS = ["api", "score"]
+STUBS = ["api"]
 
 
 @pytest.mark.parametrize("name", STUBS)
@@ -70,3 +70,49 @@ def test_replay_rejects_an_unknown_stage():
     with pytest.raises(SystemExit) as exit_info:
         main(["replay", "nope"])
     assert exit_info.value.code == 2
+
+
+def test_score_without_a_broker_url_exits_2(monkeypatch, capsys):
+    monkeypatch.delenv("FRISCO_RABBITMQ_URL", raising=False)
+    monkeypatch.setenv("FRISCO_DAILY_MODEL_CALLS", "1")
+    monkeypatch.setenv("FRISCO_DAILY_MODEL_TOKENS", "1")
+    assert main(["score"]) == 2
+    assert "FRISCO_RABBITMQ_URL is not set" in capsys.readouterr().err
+
+
+def test_score_without_caps_exits_2_before_connecting(monkeypatch, capsys):
+    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://x")
+    monkeypatch.delenv("FRISCO_DAILY_MODEL_CALLS", raising=False)
+    assert main(["score"]) == 2
+    assert "FRISCO_DAILY_MODEL_CALLS" in capsys.readouterr().err
+
+
+def test_score_consumes_the_score_queue(monkeypatch):
+    from frisco.adapters import queue
+
+    seen: dict = {}
+
+    class Conn:
+        def channel(self):
+            return "ch"
+
+        def close(self):
+            seen["closed"] = True
+
+    monkeypatch.setenv("FRISCO_DAILY_MODEL_CALLS", "1")
+    monkeypatch.setenv("FRISCO_DAILY_MODEL_TOKENS", "1")
+    from frisco.adapters.model.gemini import GeminiScorer
+
+    monkeypatch.setenv("FRISCO_RABBITMQ_URL", "amqp://x")
+    monkeypatch.setattr(GeminiScorer, "from_env", classmethod(lambda cls, *a, **k: object()))
+    monkeypatch.setattr(queue, "connect", lambda: Conn())
+    monkeypatch.setattr(queue, "declare", lambda ch: seen.setdefault("declared", ch))
+
+    def fake_consume(ch, stage, handler, **kw):
+        seen.update(stage=stage, kw=kw)
+        return 1
+
+    monkeypatch.setattr(queue, "consume", fake_consume)
+    assert main(["score", "--max-messages", "1"]) == 0
+    assert seen["stage"] == "score" and seen["declared"] == "ch" and seen["closed"]
+    assert seen["kw"]["max_messages"] == 1

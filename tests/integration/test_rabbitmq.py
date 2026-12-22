@@ -123,3 +123,44 @@ def test_three_failures_dead_letter_then_replay_moves_the_message_back(channel):
     ok: list[str] = []
     q.consume(channel, "score", ok.append, max_messages=1, inactivity_timeout=10)
     assert ok == ["call-2"]
+
+
+def test_deferred_message_stays_queued_and_the_worker_stops(channel):
+    q.publish(channel, "score", "call-3")
+    q.publish(channel, "score", "call-4")
+    seen: list[str] = []
+
+    def capped(call_id: str) -> q.HandlerResult:
+        seen.append(call_id)
+        return q.HandlerResult.DEFERRED
+
+    assert q.consume(channel, "score", capped, inactivity_timeout=10) == 1
+    assert seen == ["call-3"]  # the worker stopped; call-4 was never taken
+    assert _count(channel, q.queue_name("score")) == 2  # both still queued
+    assert _count(channel, q.dlq_name("score")) == 0  # not dead-lettered
+
+
+def test_score_stage_at_the_cap_leaves_its_message_on_the_queue(channel):
+    from frisco.entrypoints.cli import score_handler
+    from frisco.stages.score import Caps, Usage
+
+    class CappedStore:
+        def usage_today(self) -> Usage:
+            return Usage(calls=5, tokens=0)
+
+        def record_trace(self, **kw) -> None:
+            del kw
+
+    def run(call_id: str) -> q.HandlerResult:
+        return score_handler(
+            call_id,
+            store=CappedStore(),  # type: ignore[arg-type]
+            model=None,  # type: ignore[arg-type]
+            fallback=None,  # type: ignore[arg-type]
+            caps=Caps(5, 1000),
+        )
+
+    q.publish(channel, "score", "call-5")
+    assert q.consume(channel, "score", run, inactivity_timeout=10) == 1
+    assert _count(channel, q.queue_name("score")) == 1
+    assert _count(channel, q.dlq_name("score")) == 0
