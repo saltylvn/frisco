@@ -5,6 +5,7 @@
 | `frisco-social-preview.png` | 1280×640 | GitHub repo social preview (Settings → General → Social preview) and LinkedIn shares. Proof-layer design, matches the dark site |
 | `frisco-project-4x3@2x.png` | 3200×2400 (4:3) | LinkedIn Projects media, proof-layer design |
 | `frisco-social-architecture.png`, `frisco-project-architecture-4x3@2x.png` | | Earlier engineering versions with the cluster diagram |
+| `frisco-social-pipeline.png` | 1280×640 | Alternate preview styled after `docs/images/pipeline.svg` (source `social-pipeline.html`) |
 | `../../site/og.png` | 1200×630 | `og:image` for the demo site |
 
 Sources: `frisco-proof-visuals.html` for the current pair (uses the site's own fonts in `site/fonts/`), `frisco-visuals.html` (`?v=social` or `?v=project`) for the two engineering images, `og-demo.html` for the demo-site card. Re-render with `node docs/brand/render.js` (Playwright).

@@ -7,13 +7,14 @@ const jobs=[
   ['frisco-proof-visuals.html','project',1600,1200,'frisco-project-4x3@2x.png',2],
   ['frisco-visuals.html','social',1280,640,'frisco-social-architecture.png',1],
   ['frisco-visuals.html','project',1600,1200,'frisco-project-architecture-4x3@2x.png',2],
+  ['social-pipeline.html','',1280,640,'frisco-social-pipeline.png',1],
 ];
 (async()=>{const b=await chromium.launch();
 for(const [src,v,w,h,f,d] of jobs){
   const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:d});
   await p.goto(pathToFileURL(__dirname+'/'+src).href+'?v='+v);
   await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);
-  const [sh,ch]=await p.evaluate(()=>{const r=document.getElementById('root');return [r.scrollHeight,r.clientHeight]});
+  const [sh,ch]=await p.evaluate(()=>{const r=document.getElementById('root')||document.body;return [r.scrollHeight,r.clientHeight]});
   console.log(f, sh>ch?'OVERFLOW':'ok');
   await p.screenshot({path:__dirname+'/'+f});await p.close();
 }
