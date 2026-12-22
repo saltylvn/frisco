@@ -49,6 +49,15 @@ from frisco.domain.policy import (
     propose_fields,
     write_decision,
 )
+from frisco.domain.revive import (
+    DealCall,
+    LostDeal,
+    Revival,
+    ReviveRules,
+    condition_key,
+    due_revivals,
+    load_revive_rules,
+)
 from frisco.domain.risk import Deal, RiskFlag, RiskRules, load_risk_rules, risk_flags
 from frisco.domain.scoring import (
     ALLOWED_DEAL_FIELDS,
@@ -133,6 +142,13 @@ __all__ = [
     "risk_flags",
     "rules_score",
     "verify_quote",
+    "DealCall",
+    "LostDeal",
+    "Revival",
+    "ReviveRules",
+    "condition_key",
+    "due_revivals",
+    "load_revive_rules",
     "find_dates",
     "resolve_date",
 ]
