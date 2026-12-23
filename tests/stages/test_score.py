@@ -19,6 +19,7 @@ class FakeStore:
         self.transcript = t.model_dump()
         self.scores: dict[str, tuple[str, dict]] = {}
         self.proposals: dict[str, dict] = {}
+        self.payloads: dict[str, dict] = {}
         self.traces: list[dict] = []
 
     def get_transcript(self, call_id):
@@ -32,6 +33,10 @@ class FakeStore:
 
     def insert_proposal(self, call_id, body):
         self.proposals.setdefault(call_id, body)
+        return True
+
+    def insert_payload(self, call_id, body):
+        self.payloads.setdefault(call_id, body)
         return True
 
     def record_trace(self, **kw):
@@ -148,3 +153,22 @@ def test_dropped_count_is_traced_on_the_model_step_and_no_item_text():
     run(store, model)
     assert next(t for t in store.traces if t["step"] == "model")["dropped"] == 3
     assert "ZEBRA-QUOKKA" not in repr(store.traces)
+
+
+def test_the_dry_run_payload_is_stored_with_the_proposal_and_carries_only_quotes():
+    store = FakeStore()
+    run(store, FakeModel(score_with("The budget is approved for this quarter")))
+    payload = store.payloads["c1"]
+    assert payload["blocks"][-1]["type"] == "actions"
+    dumped = str(payload)
+    assert "The budget is approved for this quarter" in dumped
+    assert "ZEBRA-QUOKKA" not in dumped  # transcript text outside a quote never appears
+    assert len(store.proposals) == len(store.payloads) == 1
+    run(store, FakeModel(score_with("The budget is approved for this quarter")))
+    assert len(store.payloads) == 1  # a rerun adds nothing
+
+
+def test_a_call_with_nothing_to_propose_still_stores_a_payload():
+    store = FakeStore()
+    run(store, FakeModel(score_with("this was never said", n=0)))
+    assert "nothing to propose" in str(store.payloads["c1"]).lower()

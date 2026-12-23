@@ -175,6 +175,9 @@ def test_score_handler_keeps_an_alias_competitor_mention_end_to_end():
         def insert_proposal(self, call_id, body):
             return True
 
+        def insert_payload(self, call_id, body):
+            return True
+
         def record_trace(self, **kw):
             pass
 
