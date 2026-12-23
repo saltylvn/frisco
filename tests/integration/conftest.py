@@ -15,7 +15,7 @@ from frisco.adapters.db import migrate
 
 # Pinned tag: tests must not drift with "latest".
 POSTGRES_IMAGE = "postgres:16.6-alpine"
-TABLES = "trace, proposals, scores, transcripts, calls"
+TABLES = "trace, slack_payloads, proposals, scores, transcripts, calls"
 
 
 def _docker_available() -> bool:

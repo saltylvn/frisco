@@ -30,5 +30,8 @@ class PostgresScoreStore:
     def insert_proposal(self, call_id: str, body: dict[str, Any]) -> bool:
         return repo.insert_proposal(self._conn, call_id, body)
 
+    def insert_payload(self, call_id: str, body: dict[str, Any]) -> bool:
+        return repo.insert_payload(self._conn, call_id, body)
+
     def record_trace(self, **kwargs: Any) -> None:
         repo.record_trace(self._conn, **kwargs)

@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ class FakeStore:
         self.transcript = t.model_dump()
         self.scores: dict[str, tuple[str, dict]] = {}
         self.proposals: dict[str, dict] = {}
+        self.payloads: dict[str, dict] = {}
         self.traces: list[dict] = []
 
     def get_transcript(self, call_id):
@@ -32,6 +34,10 @@ class FakeStore:
 
     def insert_proposal(self, call_id, body):
         self.proposals.setdefault(call_id, body)
+        return True
+
+    def insert_payload(self, call_id, body):
+        self.payloads.setdefault(call_id, body)
         return True
 
     def record_trace(self, **kw):
@@ -148,3 +154,68 @@ def test_dropped_count_is_traced_on_the_model_step_and_no_item_text():
     run(store, model)
     assert next(t for t in store.traces if t["step"] == "model")["dropped"] == 3
     assert "ZEBRA-QUOKKA" not in repr(store.traces)
+
+
+def test_the_dry_run_payload_is_stored_with_the_proposal_and_carries_only_quotes():
+    store = FakeStore()
+    run(store, FakeModel(score_with("The budget is approved for this quarter")))
+    payload = store.payloads["c1"]
+    assert payload["blocks"][-1]["type"] == "actions"
+    dumped = str(payload)
+    assert "The budget is approved for this quarter" in dumped
+    assert "ZEBRA-QUOKKA" not in dumped  # transcript text outside a quote never appears
+    assert len(store.proposals) == len(store.payloads) == 1
+    run(store, FakeModel(score_with("The budget is approved for this quarter")))
+    assert len(store.payloads) == 1  # a rerun adds nothing
+
+
+def test_a_call_with_nothing_to_propose_still_stores_a_payload():
+    store = FakeStore()
+    run(store, FakeModel(score_with("this was never said", n=0)))
+    assert "nothing to propose" in str(store.payloads["c1"]).lower()
+
+
+def _shown_fields(payload):
+    fields = {}
+    for b in payload["blocks"]:
+        if b["type"] == "section" and "\u2192" in b["text"]["text"]:
+            m = re.match(r"\*(.+?)\*: .* \u2192 (.*)\Z", b["text"]["text"])
+            fields[m.group(1)] = m.group(2)
+    return fields
+
+
+def test_the_stored_proposal_is_exactly_what_the_message_shows():
+    letters = {k: LetterScore(evidence_quote="", score=0) for k in LETTER_KEYS}
+    letters["metrics"] = LetterScore(evidence_quote="The budget is approved", score=2)
+    sc = CallScore(
+        letters=letters, next_steps=["Send a contract"], field_quotes={"next_step": "never said"}
+    )
+    store = FakeStore()
+    run(store, FakeModel(sc))
+    stored = store.proposals["c1"]["fields"]
+    assert stored == {"frisco_meddicc_metrics": "2"}  # next_step has no verified quote
+    assert _shown_fields(store.payloads["c1"]) == stored
+
+
+def test_a_reviewed_down_letter_with_a_current_value_is_in_neither():
+    letters = {k: LetterScore(evidence_quote="", score=0) for k in LETTER_KEYS}
+    letters["champion"] = LetterScore(evidence_quote="never said", score=3)  # unverifiable
+    store = FakeStore()
+    run(
+        store,
+        FakeModel(CallScore(letters=letters)),
+        current_deal_fields={"frisco_meddicc_champion": "2"},
+    )
+    assert "frisco_meddicc_champion" not in store.proposals["c1"]["fields"]
+    assert "frisco_meddicc_champion" not in str(store.payloads["c1"])
+
+
+def test_the_field_cap_cannot_separate_the_proposal_from_the_message(monkeypatch):
+    from frisco.domain import slack_payload
+
+    monkeypatch.setattr(slack_payload, "MAX_FIELDS", 1)
+    store = FakeStore()
+    run(store, FakeModel(score_with("The budget is approved for this quarter")))
+    stored = store.proposals["c1"]["fields"]
+    assert len(stored) == 1
+    assert _shown_fields(store.payloads["c1"]) == stored

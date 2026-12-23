@@ -50,6 +50,19 @@ def insert_proposal(conn: psycopg.Connection, call_id: str, body: dict[str, Any]
     )
 
 
+def insert_payload(conn: psycopg.Connection, call_id: str, body: dict[str, Any]) -> bool:
+    return _inserted(
+        conn,
+        "INSERT INTO slack_payloads (call_id, body) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (call_id, Jsonb(body)),
+    )
+
+
+def get_payload(conn: psycopg.Connection, call_id: str) -> dict[str, Any] | None:
+    row = conn.execute("SELECT body FROM slack_payloads WHERE call_id = %s", (call_id,)).fetchone()
+    return row[0] if row else None
+
+
 def get_transcript(conn: psycopg.Connection, call_id: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT body FROM transcripts WHERE call_id = %s", (call_id,)).fetchone()
     return row[0] if row else None

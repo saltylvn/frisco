@@ -17,6 +17,8 @@ from frisco.domain import (
     CompetitorConfig,
     ReleaseConfig,
     Transcript,
+    build_approval_payload,
+    evidenced_fields,
     flag_unverified,
     proposal_diff,
 )
@@ -59,6 +61,7 @@ class ScoreStore(Protocol):
     def usage_today(self) -> Usage: ...
     def insert_score(self, call_id: str, scorer: str, body: dict[str, Any]) -> bool: ...
     def insert_proposal(self, call_id: str, body: dict[str, Any]) -> bool: ...
+    def insert_payload(self, call_id: str, body: dict[str, Any]) -> bool: ...
     def record_trace(
         self,
         *,
@@ -121,9 +124,15 @@ def score_call(
     score = flag_unverified(
         result.score, transcript, competitors, call_date=call_date, releases=releases
     )
-    proposal = proposal_diff(current_deal_fields or {}, score)
+    current = current_deal_fields or {}
+    # One evidenced set feeds both: what is stored as the proposal is exactly what the
+    # approval message shows (a field with no verified quote is in neither).
+    evidence = evidenced_fields(score, transcript, proposal_diff(current, score))
+    proposal = {e.field: e.value for e in evidence}
     store.insert_score(call_id, scorer_name, score.model_dump())
     store.insert_proposal(call_id, {"fields": proposal})
+    # Dry run: the Slack approval message is built and stored, never sent.
+    store.insert_payload(call_id, build_approval_payload(call_id, evidence, current))
     store.record_trace(
         run_id=run_id, call_id=call_id, step="score", status="ok", duration_ms=_ms(started),
         tokens=result.tokens,
