@@ -32,7 +32,12 @@ key = "industry_fit"
 name = "Target industry"
 field = "industry_code"
 op = "in"
-value = ["5141", "5142", "5146", "5147", "5149"]
+# SEC filer SIC codes: software, then banks, then healthcare (6324 is health plans).
+value = [
+  "7370", "7371", "7372", "7373", "7374",
+  "6021", "6022", "6035", "6036",
+  "8000", "8011", "8050", "8051", "8060", "8062", "8071", "8082", "8090", "8093", "6324",
+]
 weight = 40
 
 [[criteria]]

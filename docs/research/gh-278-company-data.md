@@ -55,6 +55,8 @@ GH-281 would count rows in the Companies House CSV where status is Active and a 
 
 ## Commander decision
 
+**Decided 2026-12-22: US software, banks and healthcare, from SEC EDGAR.** This is option 1 with the food and grocery target replaced, because EDGAR lists only 67 general-line grocery wholesalers. The options as they were put:
+
 1. **US, EDGAR public-company slice (recommended).** Small ICP, skewed to large firms; GH-281 to GH-284 can start.
 2. **UK, Companies House.** Thousands of private wholesalers, but the target market and the state-based routing change.
 3. **Hold** and run a follow-up spike for a free private US source. Delays GH-281 and GH-282.
