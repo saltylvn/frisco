@@ -1,4 +1,5 @@
 import json
+import re
 
 from frisco.domain import LETTER_KEYS, CallScore, LetterScore, Segment, Transcript
 from frisco.domain.slack_payload import (
@@ -7,6 +8,7 @@ from frisco.domain.slack_payload import (
     MAX_BUTTON_TEXT,
     MAX_TEXT,
     build_approval_payload,
+    evidenced_fields,
 )
 
 TEXT = "We will sign by Friday. Ping <!channel> now & then. The budget is approved for Q1."
@@ -23,7 +25,8 @@ def score(quote: str = "The budget is approved for Q1", **kw) -> CallScore:
 
 
 def build(sc, proposed, current=None, text=TEXT):
-    return build_approval_payload("c1", sc, transcript(text), proposed, current or {})
+    evidence = evidenced_fields(sc, transcript(text), proposed)
+    return build_approval_payload("c1", evidence, current or {})
 
 
 def blocks_of(payload, kind):
@@ -83,22 +86,74 @@ def test_an_empty_proposal_says_nothing_to_propose_and_has_no_buttons():
     assert p["blocks"]
 
 
-def test_block_kit_limits_hold_for_huge_values_and_many_fields():
+def test_block_kit_limits_hold_for_a_huge_quote_and_old_value():
     big = "word " * 3000
-    sc = score(big, next_steps=[big], field_quotes={"next_step": big})
     p = build(
-        sc,
-        {"frisco_meddicc_metrics": big, "next_step": big},
-        {"next_step": big},
-        text=big + " The budget is approved for Q1",
+        score(big),
+        {"frisco_meddicc_metrics": "2"},
+        {"frisco_meddicc_metrics": big},
+        text=big,
     )
     assert len(p["blocks"]) <= MAX_BLOCKS
-    for b in p["blocks"]:
-        if b["type"] == "section":
-            assert len(b["text"]["text"]) <= MAX_TEXT
-        if b["type"] == "context":
-            assert all(len(e["text"]) <= MAX_TEXT for e in b["elements"])
-        if b["type"] == "actions":
-            assert all(len(e["text"]["text"]) <= MAX_BUTTON_TEXT for e in b["elements"])
-            assert len({e["action_id"] for e in b["elements"]}) == len(b["elements"])
+    assert all(len(t) <= MAX_TEXT for t in texts(p))
+    buttons = blocks_of(p, "actions")[0]["elements"]
+    assert all(len(b["text"]["text"]) <= MAX_BUTTON_TEXT for b in buttons)
+    assert len({b["action_id"] for b in buttons}) == len(buttons)
     assert len(p["text"]) <= MAX_TEXT
+
+
+BARE_AMP = re.compile(r"&(?!amp;|lt;|gt;)")
+
+
+def texts(payload):
+    out = []
+    for b in payload["blocks"]:
+        if b["type"] == "section":
+            out.append(b["text"]["text"])
+        if b["type"] == "context":
+            out += [e["text"] for e in b["elements"]]
+    return out
+
+
+def test_escaped_text_stays_under_3000_and_never_splits_an_entity():
+    amp = "&" * 900  # 5 characters each once escaped
+    p = build(
+        score(f"Budget {amp} approved"),
+        {"frisco_meddicc_metrics": "&" * 400},
+        {"frisco_meddicc_metrics": amp},
+        text=f"Budget {amp} approved",
+    )
+    for t in texts(p):
+        assert len(t) <= MAX_TEXT
+        assert not BARE_AMP.search(t)
+    lt = build(
+        score("<" * 900),
+        {"frisco_meddicc_metrics": "<" * 400},
+        {"frisco_meddicc_metrics": "<" * 900},
+        text="<" * 900,
+    )
+    for t in texts(lt):
+        assert len(t) <= MAX_TEXT
+        assert "<" not in t
+
+
+def test_a_cut_old_value_or_quote_is_marked_as_cut():
+    p = build(
+        score("x" * 900),
+        {"frisco_meddicc_metrics": "2"},
+        {"frisco_meddicc_metrics": "y" * 900},
+        text="x" * 900,
+    )
+    joined = " ".join(texts(p))
+    assert "(cut, " in joined
+    assert "more characters)" in joined
+
+
+def test_a_value_too_long_to_show_in_full_is_not_proposed_at_all():
+    long_value = "n" * 600
+    sc = score(next_steps=[long_value], field_quotes={"next_step": "We will sign by Friday"})
+    p = build(sc, {"frisco_meddicc_metrics": "2", "next_step": long_value})
+    dumped = json.dumps(p)
+    assert long_value not in dumped
+    assert "next_step" not in dumped
+    assert "frisco_meddicc_metrics" in dumped

@@ -74,7 +74,7 @@ from frisco.domain.scoring import (
     proposal_diff,
     rules_score,
 )
-from frisco.domain.slack_payload import build_approval_payload
+from frisco.domain.slack_payload import build_approval_payload, evidenced_fields
 from frisco.domain.transcript import Segment, Speaker, Transcript, merge_channels, verify_quote
 
 __all__ = [
@@ -92,6 +92,7 @@ __all__ = [
     "HandoffBrief",
     "HandoffKind",
     "build_approval_payload",
+    "evidenced_fields",
     "build_handoff_brief",
     "handoff_blocks",
     "handoff_note_html",

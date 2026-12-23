@@ -18,6 +18,7 @@ from frisco.domain import (
     ReleaseConfig,
     Transcript,
     build_approval_payload,
+    evidenced_fields,
     flag_unverified,
     proposal_diff,
 )
@@ -124,13 +125,14 @@ def score_call(
         result.score, transcript, competitors, call_date=call_date, releases=releases
     )
     current = current_deal_fields or {}
-    proposal = proposal_diff(current, score)
+    # One evidenced set feeds both: what is stored as the proposal is exactly what the
+    # approval message shows (a field with no verified quote is in neither).
+    evidence = evidenced_fields(score, transcript, proposal_diff(current, score))
+    proposal = {e.field: e.value for e in evidence}
     store.insert_score(call_id, scorer_name, score.model_dump())
     store.insert_proposal(call_id, {"fields": proposal})
     # Dry run: the Slack approval message is built and stored, never sent.
-    store.insert_payload(
-        call_id, build_approval_payload(call_id, score, transcript, proposal, current)
-    )
+    store.insert_payload(call_id, build_approval_payload(call_id, evidence, current))
     store.record_trace(
         run_id=run_id, call_id=call_id, step="score", status="ok", duration_ms=_ms(started),
         tokens=result.tokens,
