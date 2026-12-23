@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUBRIC = load_icp_rubric(ROOT / "config" / "icp.toml")
 
 GOOD = {
-    "industry_code": "5141",
+    "industry_code": "7372",
     "country": "US",
     "filings_recent": True,
     "employee_count": 250,
@@ -74,6 +74,14 @@ def test_tiers_through_the_scorer():
     assert none.score == 20 and none.tier == "C"
 
 
+@pytest.mark.parametrize(
+    ("code", "points"), [("7372", 40), ("6022", 40), ("8062", 40), ("6324", 40), ("5141", 0)]
+)
+def test_target_market_is_software_banks_and_healthcare(code, points):
+    s = rules_account_score(RUBRIC, {**GOOD, "industry_code": code})
+    assert next(c for c in s.criteria if c.key == "industry_fit").points == points
+
+
 def test_missing_field_scores_zero_and_is_not_flagged():
     s = rules_account_score(RUBRIC, {"country": "US"})
     by = {c.key: c for c in s.criteria}
@@ -99,7 +107,7 @@ def test_invented_reason_drops_to_rules_and_is_unverified():
                 key=c.key,
                 points=c.weight,
                 field=c.field,
-                value="5141" if c.key == "industry_fit" else str(enrichment[c.field]).casefold(),
+                value="7372" if c.key == "industry_fit" else str(enrichment[c.field]).casefold(),
             )
             for c in RUBRIC.criteria
         ],
@@ -118,7 +126,7 @@ def test_claim_citing_absent_field_or_missing_criterion_is_unverified():
         tier="B",
         segment="smb",
         criteria=[
-            CriterionScore(key="industry_fit", points=40, field="industry_code", value="5141")
+            CriterionScore(key="industry_fit", points=40, field="industry_code", value="7372")
         ],
     )
     out = verify_reasons(claimed, RUBRIC, {"country": "US"})
