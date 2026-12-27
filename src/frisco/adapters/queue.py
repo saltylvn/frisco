@@ -18,6 +18,7 @@ and the consumer stops. It is neither acked nor retried nor dead-lettered.
 import logging
 import os
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, wait
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -34,6 +35,7 @@ DEAD_LETTER_EXCHANGE = "frisco.dlx"
 ATTEMPT_HEADER = "x-frisco-attempt"
 MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = (1.0, 4.0)  # wait before attempt 2, before attempt 3
+KEEPALIVE_SECONDS = 1.0
 
 
 class HandlerResult(StrEnum):
@@ -65,6 +67,17 @@ def rabbitmq_url() -> str:
 
 def connect(url: str | None = None) -> pika.BlockingConnection:
     return pika.BlockingConnection(pika.URLParameters(url or rabbitmq_url()))
+
+
+def run_keeping_alive[T](connection: pika.BlockingConnection, work: Callable[[], T]) -> T:
+    """Run `work` in a thread while this thread, which owns the connection, keeps answering
+    heartbeats. `work` must not touch pika. If the connection drops, this waits for `work`
+    (so what it commits is kept), then raises. consumer_timeout still applies."""
+    with ThreadPoolExecutor(max_workers=1) as pool:  # leaving the block waits for `work`
+        future = pool.submit(work)
+        while not wait([future], timeout=KEEPALIVE_SECONDS).done:
+            connection.process_data_events(time_limit=0)
+    return future.result()
 
 
 def queue_name(stage: str) -> str:

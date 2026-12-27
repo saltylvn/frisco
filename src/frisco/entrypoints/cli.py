@@ -92,6 +92,67 @@ def _transcribe(call_id: str) -> int:
     return 0
 
 
+def _transcribe_worker(max_messages: int | None) -> int:
+    """The frisco.transcribe worker: commit the transcript, publish to score, mark, ack."""
+    from pathlib import Path
+
+    from frisco.adapters.db import MissingDatabaseUrl, connect, database_url
+    from frisco.adapters.repository import PostgresTranscriptStore
+    from frisco.adapters.storage import LocalFolderStorage
+    from frisco.adapters.whisper import FasterWhisperTranscriber
+    from frisco.stages.transcribe import hand_off_to_scoring, transcribe_call
+
+    def fail(message: str, code: int = 2) -> int:
+        print(f"frisco transcribe: {message}", file=sys.stderr)
+        return code
+
+    root = os.environ.get(STORAGE_ROOT_ENV)
+    if not root:
+        return fail(f"{STORAGE_ROOT_ENV} is not set")
+    try:
+        queue.rabbitmq_url()
+        database_url()
+    except (queue.MissingRabbitUrl, MissingDatabaseUrl) as exc:
+        return fail(str(exc))
+    try:
+        storage = LocalFolderStorage(Path(root))
+        transcriber = FasterWhisperTranscriber(os.environ.get("FRISCO_WHISPER_MODEL_DIR"))
+    except Exception as exc:
+        return fail(f"cannot load the transcriber ({type(exc).__name__})")
+    logging.basicConfig(format="%(asctime)s %(name)s %(message)s")
+    logging.getLogger("frisco").setLevel(logging.INFO)
+    try:
+        connection = queue.connect()
+        ch = connection.channel()
+        queue.declare(ch)
+    except Exception as exc:  # the text can quote the URL: report the type only
+        return fail(f"cannot connect to RabbitMQ ({type(exc).__name__})")
+
+    def handler(call_id: str) -> None:
+        with connect() as conn:
+            conn.autocommit = True  # the transcript is committed before its id goes out
+            store = PostgresTranscriptStore(conn)
+            queue.run_keeping_alive(
+                connection,
+                lambda: transcribe_call(
+                    call_id, storage=storage, store=store, transcriber=transcriber
+                ),
+            )
+            hand_off_to_scoring(
+                call_id, store=store, publish=lambda i: queue.publish(ch, "score", i)
+            )
+
+    try:
+        handled = queue.consume(ch, "transcribe", handler, max_messages=max_messages)
+    except Exception as exc:  # a traceback could chain text from the failed stage
+        return fail(f"worker stopped ({type(exc).__name__})", 1)
+    finally:
+        if connection.is_open:
+            connection.close()
+    print(f"frisco transcribe: handled {handled} message(s)")
+    return 0
+
+
 def score_handler(
     call_id: str,
     *,
@@ -209,9 +270,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     for name, (help_text, handler) in COMMANDS.items():
         sub.add_parser(name, help=help_text, description=help_text).set_defaults(handler=handler)
-    transcribe_help = "Transcribe one call by id."
+    transcribe_help = "Transcribe one call by id, or run the frisco.transcribe worker."
     transcribe = sub.add_parser("transcribe", help=transcribe_help, description=transcribe_help)
-    transcribe.add_argument("call_id", help="id of a received call")
+    transcribe.add_argument("call_id", nargs="?", help="id of a received call (none: worker)")
+    transcribe.add_argument(
+        "--max-messages", type=int, default=None, help="worker only: stop after N messages"
+    )
     score_help = "Run the scoring worker on the frisco.score queue."
     score = sub.add_parser("score", help=score_help, description=score_help)
     score.add_argument("--max-messages", type=int, default=None, help="stop after N messages")
@@ -235,6 +299,8 @@ def _replay(stage: str) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "transcribe":
+        if args.call_id is None:
+            return _transcribe_worker(args.max_messages)
         return _transcribe(args.call_id)
     if args.command == "score":
         return _score(args.max_messages)

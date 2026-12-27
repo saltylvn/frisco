@@ -68,6 +68,21 @@ def get_transcript(conn: psycopg.Connection, call_id: str) -> dict[str, Any] | N
     return row[0] if row else None
 
 
+def is_score_published(conn: psycopg.Connection, call_id: str) -> bool:
+    row = conn.execute(
+        "SELECT score_published_at IS NOT NULL FROM transcripts WHERE call_id = %s", (call_id,)
+    ).fetchone()
+    return bool(row and row[0])
+
+
+def mark_score_published(conn: psycopg.Connection, call_id: str) -> None:
+    conn.execute(
+        "UPDATE transcripts SET score_published_at = coalesce(score_published_at, now())"
+        " WHERE call_id = %s",
+        (call_id,),
+    )
+
+
 def record_trace(
     conn: psycopg.Connection,
     *,
@@ -116,6 +131,12 @@ class PostgresTranscriptStore:
     def save_transcript(self, call_id: str, body: dict[str, Any]) -> bool:
         with self._conn.transaction():
             return insert_transcript(self._conn, call_id, body)
+
+    def score_published(self, call_id: str) -> bool:
+        return is_score_published(self._conn, call_id)
+
+    def mark_score_published(self, call_id: str) -> None:
+        mark_score_published(self._conn, call_id)  # the worker's connection autocommits
 
 
 class PostgresIntakeStore:

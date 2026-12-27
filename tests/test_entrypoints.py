@@ -54,12 +54,6 @@ def test_a_bad_api_port_exits_2_naming_the_variable(monkeypatch, capsys, tmp_pat
     assert "secret" not in err
 
 
-def test_transcribe_needs_a_call_id():
-    with pytest.raises(SystemExit) as exit_info:
-        main(["transcribe"])
-    assert exit_info.value.code == 2
-
-
 def test_transcribe_without_storage_root_fails_clearly(monkeypatch, capsys):
     monkeypatch.delenv("FRISCO_STORAGE_ROOT", raising=False)
     assert main(["transcribe", "c1"]) == 2
