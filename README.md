@@ -83,6 +83,34 @@ Built so far: the `frisco` package and CI, the quote verifier, the stereo transc
 | [`docs/decisions.md`](docs/decisions.md) | every decision, with the option not taken |
 | [`docs/roadmap.md`](docs/roadmap.md) | milestones and status |
 
+## Run it end to end
+
+With Docker (Compose 2.24.4 or newer), [uv](https://docs.astral.sh/uv/) and port 18000 free, one command:
+
+```bash
+make e2e
+```
+
+It builds both images and starts a separate `frisco-e2e` Compose project. It uploads the scripted golden call, checks the transcript, score, proposal and dry-run Slack message, restarts RabbitMQ, scores a second call, then removes the project and its volumes. No model key is needed: it uses `FRISCO_SCORER=rules`, also the Compose default. Gemini is not installed in the images yet. Nothing is sent to Slack or a CRM.
+
+To run the stack yourself (throwaway local values; the API has no sign-in and stays on localhost):
+
+```bash
+export FRISCO_POSTGRES_PASSWORD=local-only FRISCO_RABBITMQ_PASSWORD=local-only
+export FRISCO_DAILY_MODEL_CALLS=100 FRISCO_DAILY_MODEL_TOKENS=100000
+make up
+curl -X POST --data-binary @tests/fixtures/calls/golden-call-1.wav -H 'content-type: audio/wav' \
+  'http://127.0.0.1:8000/calls?deal_id=D123&call_date=2026-06-10'
+docker compose logs transcriber scorer   # ids and outcomes only
+make down
+```
+
+### Sample trace
+
+<!-- SAMPLE TRACE: to be filled from the first CI e2e run; not written by hand -->
+
+_Not filled in yet: it will be the output of a real CI run._
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/) (Python 3.12 is installed by uv).
