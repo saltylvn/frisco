@@ -96,6 +96,11 @@ def get_audio_key(conn: psycopg.Connection, call_id: str) -> str | None:
     return row[0] if row else None
 
 
+def get_call_date(conn: psycopg.Connection, call_id: str) -> date | None:
+    row = conn.execute("SELECT call_date FROM calls WHERE call_id = %s", (call_id,)).fetchone()
+    return row[0] if row else None
+
+
 class PostgresTranscriptStore:
     """Adapter for the transcribe stage's TranscriptStore port. Commits each write."""
 

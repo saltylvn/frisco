@@ -91,10 +91,17 @@ def score_call(
     competitors: CompetitorConfig | None = None,
     call_date: date | None = None,
     releases: ReleaseConfig | None = None,
+    scorer_name: str = "model",
 ) -> Outcome:
-    """Score one call. Raises on infrastructure errors so the queue retries the message."""
+    """Score one call. Raises on infrastructure errors so the queue retries the message.
+
+    `scorer_name` says what `model` is. With "rules" no model is called, so the daily cap
+    does not apply and the step is not traced (or counted) as model usage.
+    """
     started = time.monotonic()
-    if caps.reached(store.usage_today()):
+    uses_model = scorer_name != "rules"
+    step = "model" if uses_model else "rules"
+    if uses_model and caps.reached(store.usage_today()):
         store.record_trace(
             run_id=run_id, call_id=call_id, step="score", status="skipped", duration_ms=_ms(started)
         )
@@ -105,17 +112,16 @@ def score_call(
         raise LookupError(f"no transcript for call {call_id}")
     transcript = Transcript.model_validate(body)
 
-    scorer_name = "model"
     model_started = time.monotonic()
     try:
         result = model.score(transcript)
         store.record_trace(
-            run_id=run_id, call_id=call_id, step="model", status="ok",
+            run_id=run_id, call_id=call_id, step=step, status="ok",
             duration_ms=_ms(model_started), tokens=result.tokens, dropped=result.dropped,
         )  # fmt: skip
     except InvalidModelOutput as err:
         store.record_trace(
-            run_id=run_id, call_id=call_id, step="model", status="error",
+            run_id=run_id, call_id=call_id, step=step, status="error",
             duration_ms=_ms(model_started), tokens=err.tokens, error=err,
         )  # fmt: skip
         scorer_name = "rules"
@@ -124,6 +130,13 @@ def score_call(
     score = flag_unverified(
         result.score, transcript, competitors, call_date=call_date, releases=releases
     )
+    if call_date is None:  # nothing to resolve a date against: blank beats a guess
+        quotes = {
+            k: v for k, v in score.field_quotes.items() if k not in ("next_step_date", "closedate")
+        }
+        score = score.model_copy(
+            update={"next_step_date": "", "close_date": "", "field_quotes": quotes}
+        )
     current = current_deal_fields or {}
     # One evidenced set feeds both: what is stored as the proposal is exactly what the
     # approval message shows (a field with no verified quote is in neither).
