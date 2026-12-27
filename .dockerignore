@@ -1,0 +1,17 @@
+# Keep secrets, local state and audio out of the build context.
+**/.env
+**/.env.*
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+data
+**/*.wav
+**/*.mp3
+site
+playground
+tests
+docs

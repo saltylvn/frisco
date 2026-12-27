@@ -1,7 +1,19 @@
-# Frisco local stack (M1): Postgres and RabbitMQ with pinned images and healthchecks.
-# No secrets are committed: set FRISCO_POSTGRES_PASSWORD and FRISCO_RABBITMQ_PASSWORD in
-# your shell or a git-ignored .env file; compose refuses to start without them.
+# Frisco local stack (M1): Postgres, RabbitMQ, migrations, API, transcriber and scorer.
+# No secrets are committed: set FRISCO_POSTGRES_PASSWORD, FRISCO_RABBITMQ_PASSWORD,
+# FRISCO_DAILY_MODEL_CALLS and FRISCO_DAILY_MODEL_TOKENS in your shell or a git-ignored .env
+# file; compose refuses to start without them. The passwords go into URLs, so use URL-safe
+# characters (letters, digits, - and _).
 # Keep the image tags in step with the Testcontainers tests (tests/integration).
+x-database-url: &database-url postgresql://frisco:${FRISCO_POSTGRES_PASSWORD:?set FRISCO_POSTGRES_PASSWORD}@postgres:5432/frisco
+x-rabbitmq-url: &rabbitmq-url amqp://frisco:${FRISCO_RABBITMQ_PASSWORD:?set FRISCO_RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+x-after-migrate: &after-migrate
+  migrate:
+    condition: service_completed_successfully
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
 services:
   postgres:
     image: postgres:16.6-alpine
@@ -28,12 +40,80 @@ services:
       - "127.0.0.1:5672:5672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
       retries: 10
 
+  migrate:
+    image: frisco
+    build: .
+    pull_policy: build
+    command: ["python", "-m", "frisco.adapters.db"]
+    environment:
+      FRISCO_DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # on-failure has no retry count on purpose: after `docker compose restart rabbitmq` a worker
+  # exits several times while the broker starts, and a count would leave it down. A bad setup
+  # keeps retrying, slowly (Docker's delay grows to about a minute) and visibly in the logs.
+  # It does not bring services back after a Docker or Mac restart: fine for a local demo, run
+  # `docker compose up -d` again.
+  api:
+    image: frisco
+    pull_policy: never # built by migrate
+    command: ["frisco", "api"]
+    environment:
+      FRISCO_DATABASE_URL: *database-url
+      FRISCO_RABBITMQ_URL: *rabbitmq-url
+      FRISCO_API_HOST: 0.0.0.0 # inside the container only; see ports
+      FRISCO_MAX_AUDIO_BYTES: ${FRISCO_MAX_AUDIO_BYTES:-268435456}
+      FRISCO_MAX_AUDIO_MINUTES: ${FRISCO_MAX_AUDIO_MINUTES:-60}
+    ports:
+      - "127.0.0.1:8000:8000" # no sign-in yet: never publish wider
+    volumes:
+      - audio:/data/audio
+    depends_on: *after-migrate
+    restart: on-failure
+
+  # At the daily model cap the scorer exits 0, so it stays stopped; after the cap resets run
+  # `docker compose up -d scorer`. google-genai is not in the image: FRISCO_SCORER=gemini
+  # exits 2 here.
+  scorer:
+    image: frisco
+    pull_policy: never # built by migrate
+    command: ["frisco", "score"]
+    environment:
+      FRISCO_DATABASE_URL: *database-url
+      FRISCO_RABBITMQ_URL: *rabbitmq-url
+      FRISCO_SCORER: ${FRISCO_SCORER:-rules}
+      FRISCO_DAILY_MODEL_CALLS: ${FRISCO_DAILY_MODEL_CALLS:?set FRISCO_DAILY_MODEL_CALLS}
+      FRISCO_DAILY_MODEL_TOKENS: ${FRISCO_DAILY_MODEL_TOKENS:?set FRISCO_DAILY_MODEL_TOKENS}
+    depends_on: *after-migrate
+    restart: on-failure
+
+  # Built locally and never pushed: the image is not published until its licence review.
+  transcriber:
+    image: frisco-transcriber
+    build:
+      context: .
+      dockerfile: Dockerfile.transcriber
+    pull_policy: build
+    environment:
+      FRISCO_DATABASE_URL: *database-url
+      FRISCO_RABBITMQ_URL: *rabbitmq-url
+      FRISCO_STORAGE_ROOT: /data/audio
+    volumes:
+      - audio:/data/audio:ro
+    depends_on: *after-migrate
+    restart: on-failure
+
 volumes:
   postgres-data:
   rabbitmq-data:
+  audio:
