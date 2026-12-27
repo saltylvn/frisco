@@ -1,9 +1,11 @@
 """The `frisco score` worker (GH-315): the call date and the FRISCO_SCORER switch."""
 
 import contextlib
+import json
 import logging
 import sys
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,10 +20,15 @@ CALL_DATE = date(2026, 12, 1)
 NEXT_STEP = "I'll send the plan by Friday."
 CLOSE = "We have to decide by the end of March."
 REVISIT = "Come back to us on January 15 and we can restart the review."
+NO_DATE = "The committee still has to approve the budget."
+TWO_DATES = "Our board can decide on January 15 or at the end of February."
 
 
-def _transcript() -> Transcript:
-    lines = [(Speaker.REP, NEXT_STEP), (Speaker.PROSPECT, CLOSE), (Speaker.PROSPECT, REVISIT)]
+LINES = (NEXT_STEP, CLOSE, REVISIT, NO_DATE, TWO_DATES)
+
+
+def _transcript(texts: tuple[str, ...] = LINES) -> Transcript:
+    lines = [(Speaker.REP if t == NEXT_STEP else Speaker.PROSPECT, t) for t in texts]
     return Transcript(
         segments=[Segment(start=i, end=i + 1, text=t, speaker=s) for i, (s, t) in enumerate(lines)]
     )
@@ -30,7 +37,12 @@ def _transcript() -> Transcript:
 class Store:
     """In-memory ScoreStore; like Postgres, only `model` trace rows count as usage."""
 
-    def __init__(self, call_date: date | None = CALL_DATE, used: int = 0) -> None:
+    def __init__(
+        self, call_date: date | None = CALL_DATE, used: int = 0, lines: tuple[str, ...] = LINES
+    ) -> None:
+        self.lines = lines
+        self.proposals: list[dict] = []
+        self.payloads: list[dict] = []
         self.call_date = call_date
         self.used = used
         self.scores: list[tuple[str, dict]] = []
@@ -40,7 +52,7 @@ class Store:
         return self.call_date
 
     def get_transcript(self, call_id):
-        return _transcript().model_dump()
+        return _transcript(self.lines).model_dump()
 
     def usage_today(self):
         return Usage(self.used + self.steps.count("model"), 0)
@@ -50,9 +62,11 @@ class Store:
         return True
 
     def insert_proposal(self, call_id, body):
+        self.proposals.append(body)
         return True
 
     def insert_payload(self, call_id, body):
+        self.payloads.append(body)
         return True
 
     def record_trace(self, **kw):
@@ -60,15 +74,19 @@ class Store:
 
 
 class Model:
-    """A model reply with the dates the call states."""
+    """A model reply; by default with the dates the call states."""
+
+    def __init__(self, close: tuple[str, str] = ("2027-03-31", CLOSE),
+                 next_step: tuple[str, str] = ("2026-12-04", NEXT_STEP)) -> None:  # fmt: skip
+        self.close, self.next_step = close, next_step
 
     def score(self, transcript):
         score = CallScore.model_validate(
             {
                 "letters": {k: {"evidence_quote": CLOSE, "score": 1} for k in LETTER_KEYS},
-                "next_step_date": "2026-12-04",
-                "close_date": "2027-03-31",
-                "field_quotes": {"next_step_date": NEXT_STEP, "closedate": CLOSE},
+                "next_step_date": self.next_step[0],
+                "close_date": self.close[0],
+                "field_quotes": {"next_step_date": self.next_step[1], "closedate": self.close[1]},
                 "openings": [{"kind": "revisit", "quote": REVISIT}],
             }
         )
@@ -95,20 +113,13 @@ def _run(env, store: Store, model: object = None) -> queue.HandlerResult:
     """Run `frisco score` over one message with fake broker, database and Gemini."""
     results: list[queue.HandlerResult] = []
 
-    class Conn:
-        def channel(self):
-            return "ch"
-
-        def close(self):
-            pass
-
     def consume(ch, stage, handler, **kw):
         results.append(handler("c1"))
         return 1
 
     if model is not None:
         env.setattr(GeminiScorer, "from_env", classmethod(lambda cls, *a, **k: model))
-    env.setattr(queue, "connect", lambda: Conn())
+    env.setattr(queue, "connect", lambda: SimpleNamespace(channel=str, close=lambda: None))
     env.setattr(queue, "declare", lambda ch: None)
     env.setattr(queue, "consume", consume)
     env.setattr(db, "connect", lambda: contextlib.nullcontext())
@@ -166,20 +177,13 @@ def test_the_rules_path_resolves_dates_only_with_a_call_date(env, mode, call_dat
     assert _dates(body) == want
 
 
-def test_a_rules_run_is_stored_as_rules_and_is_not_model_usage(env):
+def test_a_rules_run_skips_the_model_cap_and_is_stored_as_rules_not_model_usage(env):
     _rules_mode(env)
-    store = Store()
+    store = Store(used=5)  # over the cap of 1
     assert _run(env, store) is queue.HandlerResult.DONE
     assert store.scores[0][0] == "rules"
     assert "model" not in store.steps and "rules" in store.steps
-    assert store.usage_today() == Usage(0, 0)
-
-
-def test_a_rules_run_does_not_defer_at_the_model_cap(env):
-    _rules_mode(env)
-    store = Store(used=5)
-    assert _run(env, store) is queue.HandlerResult.DONE
-    assert len(store.scores) == 1
+    assert store.usage_today() == Usage(5, 0)
 
 
 @pytest.mark.parametrize("value", [None, "gemini"])
@@ -217,3 +221,43 @@ def test_the_active_scorer_is_logged_at_start(env, caplog, scorer):
     assert ("frisco.score", logging.INFO, f"scorer: {scorer}") in caplog.record_tuples
     assert logging.getLogger("frisco").level == logging.INFO
     assert logging.getLogger().level == root_level
+
+
+@pytest.mark.parametrize(
+    ("close", "want"),
+    [
+        (("2025-03-31", CLOSE), "2027-03-31"),  # wrong model date: the quote wins
+        (("2027-03-31", NO_DATE), ""),  # a verified quote with no date in it
+        (("2027-02-28", TWO_DATES), "2027-02-28"),  # one of the two stated dates
+        (("2027-01-15", TWO_DATES), "2027-01-15"),
+        (("2027-03-31", TWO_DATES), ""),  # neither of them: never pick one
+    ],
+)
+def test_the_model_close_date_must_agree_with_its_quote(env, close, want):
+    store = Store()
+    _run(env, store, Model(close=close))
+    body = store.scores[0][1]
+    assert body["close_date"] == want
+    assert ("closedate" in body["field_quotes"]) is bool(want)
+
+
+@pytest.mark.parametrize("given", ["", "2020-01-03"])
+def test_a_relative_phrase_resolves_on_the_model_path(env, given):
+    store = Store()
+    _run(env, store, Model(next_step=(given, NEXT_STEP)))
+    assert store.scores[0][1]["next_step_date"] == "2026-12-04"
+
+
+def test_the_stored_proposal_and_payload_carry_the_corrected_date(env):
+    store = Store()
+    _run(env, store, Model(close=("2025-03-31", CLOSE)))
+    assert store.proposals[0]["fields"]["closedate"] == "2027-03-31"
+    payload = json.dumps(store.payloads[0])
+    assert "2027-03-31" in payload and "2025-03-31" not in payload
+
+
+def test_the_rules_path_keeps_the_first_of_two_dates(env):
+    _rules_mode(env)
+    store = Store(lines=(TWO_DATES,))
+    _run(env, store)
+    assert store.scores[0][1]["close_date"] == "2027-01-15"

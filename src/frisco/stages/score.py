@@ -14,14 +14,18 @@ from typing import Any, NamedTuple, Protocol
 
 from frisco.adapters.model import InvalidModelOutput, ModelScorer
 from frisco.domain import (
+    CallScore,
     CompetitorConfig,
     ReleaseConfig,
     Transcript,
     build_approval_payload,
     evidenced_fields,
+    find_dates,
     flag_unverified,
     proposal_diff,
+    verify_quote,
 )
+from frisco.domain.scoring import DATE_QUOTE_KEYS
 
 
 class Outcome(StrEnum):
@@ -79,6 +83,30 @@ def _ms(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
 
 
+def _dates_from_quotes(
+    score: CallScore, transcript: Transcript, call_date: date | None
+) -> CallScore:
+    """Keep a next-step or close date only if its verified quote resolves to it.
+
+    A quote that resolves to one other date wins over the model. With no date, several
+    dates that all differ from the model's, or no call date: blank beats a guess.
+    """
+    quotes = dict(score.field_quotes)
+    dates: dict[str, str] = {}
+    for date_field, quote_key in DATE_QUOTE_KEYS.items():
+        quote = quotes.get(quote_key, "")
+        found: list[str] = []
+        if call_date is not None and verify_quote(quote, transcript):
+            found = list(dict.fromkeys(iso for _, iso in find_dates(quote, call_date)))
+        value = getattr(score, date_field)
+        if value not in found:
+            value = found[0] if len(found) == 1 else ""
+        dates[date_field] = value
+        if not value:
+            quotes.pop(quote_key, None)
+    return score.model_copy(update={"field_quotes": quotes, **dates})
+
+
 def score_call(
     call_id: str,
     *,
@@ -130,13 +158,7 @@ def score_call(
     score = flag_unverified(
         result.score, transcript, competitors, call_date=call_date, releases=releases
     )
-    if call_date is None:  # nothing to resolve a date against: blank beats a guess
-        quotes = {
-            k: v for k, v in score.field_quotes.items() if k not in ("next_step_date", "closedate")
-        }
-        score = score.model_copy(
-            update={"next_step_date": "", "close_date": "", "field_quotes": quotes}
-        )
+    score = _dates_from_quotes(score, transcript, call_date)
     current = current_deal_fields or {}
     # One evidenced set feeds both: what is stored as the proposal is exactly what the
     # approval message shows (a field with no verified quote is in neither).
