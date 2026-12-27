@@ -1,8 +1,8 @@
 """Transcribe stage: stereo call audio in, speaker-labelled transcript out.
 
 Left channel = rep, right = prospect (docs/spec.md). The stage is idempotent: a call that
-already has a transcript is a no-op. Transcript text is never logged. The function is
-queue-agnostic: the worker calls it with a call id and acks after it returns.
+already has a transcript is a no-op. Transcript text is never logged. The functions are
+queue-agnostic: the worker acks after `transcribe_call` and `hand_off_to_scoring` return.
 """
 
 import io
@@ -10,6 +10,7 @@ import logging
 import sys
 import wave
 from array import array
+from collections.abc import Callable
 from typing import Literal, Protocol
 
 from frisco.adapters.storage import Storage
@@ -38,6 +39,10 @@ class TranscriptStore(Protocol):
     def save_transcript(self, call_id: str, body: dict) -> bool:
         """Insert-if-absent. True if a row was written, False if one already existed."""
         ...
+
+    def score_published(self, call_id: str) -> bool: ...
+
+    def mark_score_published(self, call_id: str) -> None: ...
 
 
 def _mono_wav(samples: array, rate: int) -> bytes:
@@ -94,3 +99,16 @@ def transcribe_call(
         written,
     )
     return "transcribed"
+
+
+def hand_off_to_scoring(
+    call_id: str, *, store: TranscriptStore, publish: Callable[[str], None]
+) -> None:
+    """Publish a committed transcript's id to scoring, then set the marker: a failure in
+    either publishes again (at least once; the idempotent score stage absorbs that)."""
+    if store.score_published(call_id):
+        log.info("score hand-off skipped call_id=%s reason=published", call_id)
+        return
+    publish(call_id)  # raises if the broker does not confirm it
+    store.mark_score_published(call_id)
+    log.info("score hand-off done call_id=%s", call_id)

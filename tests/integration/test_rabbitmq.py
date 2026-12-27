@@ -183,3 +183,15 @@ def test_score_stage_at_the_cap_leaves_its_message_on_the_queue(channel):
     assert q.consume(channel, "score", run, inactivity_timeout=10) == 1
     assert _wait_for_count(channel, q.queue_name("score"), 1) == 1
     assert _count(channel, q.dlq_name("score")) == 0
+
+
+def test_heartbeats_are_kept_alive_while_slow_work_runs(rabbitmq_url):
+    params = pika.URLParameters(rabbitmq_url)
+    params.heartbeat = 2  # the broker drops a silent client after about twice this
+    connection = pika.BlockingConnection(params)
+    ch = connection.channel()
+    q.declare(ch)
+    assert q.run_keeping_alive(connection, lambda: time.sleep(8) or "done") == "done"
+    q.publish(ch, "score", "call-6")  # raises if the broker had closed the connection
+    ch.queue_purge(q.queue_name("score"))
+    connection.close()
