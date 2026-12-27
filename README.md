@@ -70,7 +70,7 @@ A fixed workflow, not an agent: code runs every step, and the model only scores 
 
 The CRM loop comes before Kubernetes on purpose: a working "approve in Slack, see it in HubSpot" is the part a sales team uses, so it ships first ([decision log](docs/decisions.md)).
 
-Built so far: the `frisco` package and CI, the quote verifier, the stereo transcript merge, the first scripted golden call, the Postgres layer, the MEDDICC rubric with its rules scorer and proposal diff, and the demo site.
+Built so far: the `frisco` package and CI, the quote verifier, the stereo transcript merge, the first scripted golden call, the Postgres layer, the MEDDICC rubric with its rules scorer and proposal diff, the demo site, the intake API, the transcribe and score queue workers with hand-off to scoring, the dry-run Slack message, the two Docker images and the Compose stack, and the `make e2e` end-to-end check.
 
 ## Docs
 
@@ -82,6 +82,46 @@ Built so far: the `frisco` package and CI, the quote verifier, the stereo transc
 | [`docs/spec.md`](docs/spec.md) | the approved design plan (v0.4) |
 | [`docs/decisions.md`](docs/decisions.md) | every decision, with the option not taken |
 | [`docs/roadmap.md`](docs/roadmap.md) | milestones and status |
+
+## Run it end to end
+
+With Docker (Compose 2.24.4 or newer), [uv](https://docs.astral.sh/uv/) and port 18000 free, one command:
+
+```bash
+make e2e
+```
+
+It builds both images and starts a separate `frisco-e2e` Compose project. It uploads the scripted golden call, checks the transcript, score, proposal and dry-run Slack message, restarts RabbitMQ, scores a second call, then removes the project and its volumes. No model key is needed: it uses `FRISCO_SCORER=rules`, also the Compose default. Gemini is not installed in the images yet. Nothing is sent to Slack or a CRM.
+
+To run the stack yourself (throwaway local values; the API has no sign-in and stays on localhost):
+
+```bash
+export FRISCO_POSTGRES_PASSWORD=local-only FRISCO_RABBITMQ_PASSWORD=local-only
+export FRISCO_DAILY_MODEL_CALLS=100 FRISCO_DAILY_MODEL_TOKENS=100000
+make up
+curl -X POST --data-binary @tests/fixtures/calls/golden-call-1.wav -H 'content-type: audio/wav' \
+  'http://127.0.0.1:8000/calls?deal_id=D123&call_date=2026-06-10'
+docker compose logs transcriber scorer   # ids and outcomes only
+make down
+```
+
+### Sample trace
+
+From the first CI run, 2026-12-27, scripted golden call, rules scorer (the "shown fields" line, the same seven, is cut for width):
+
+```text
+e2e step: build images: 35.1s
+e2e step: start stack: 18.8s
+e2e step: workers ready: 2.5s
+e2e step: first call: 12.7s
+call c3129d4d15a948e68e25c8d0badbe6ae: 35 segments, speakers ['prospect', 'rep']
+proposed fields: ['closedate', 'frisco_meddicc_champion', 'frisco_meddicc_competition', 'frisco_meddicc_decision_process', 'frisco_meddicc_economic_buyer', 'frisco_meddicc_metrics', 'next_step_date']
+e2e step: repeat upload: 0.2s
+rows (calls, transcripts, scores, proposals, slack_payloads): 1|1|1|1|1
+e2e step: broker restart: 12.5s
+e2e step: call after restart: 12.7s
+call ce0c9992fe734462b6b1f3a3d1156828: scored after the broker restart
+```
 
 ## Setup
 

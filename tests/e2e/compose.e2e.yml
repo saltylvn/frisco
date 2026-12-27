@@ -1,0 +1,10 @@
+# Overrides for `make e2e` (needs Compose 2.24.4+ for !reset and !override). The API moves to
+# another port; Postgres and RabbitMQ are reached only through `docker compose exec`.
+services:
+  postgres:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  api:
+    ports: !override
+      - "127.0.0.1:18000:8000"

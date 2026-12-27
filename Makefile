@@ -1,4 +1,4 @@
-.PHONY: check lint test test-slow fmt migrate up down images
+.PHONY: check lint test test-slow fmt migrate up down images e2e
 
 check: lint test
 
@@ -26,6 +26,10 @@ up:
 
 down:
 	docker compose down
+
+# The whole pipeline on golden call 1, in its own Compose project (frisco-e2e), then removed.
+e2e:
+	FRISCO_E2E=1 uv run pytest tests/e2e -v -s --tb=short --assert=plain
 
 # Both images, built locally and never pushed.
 images:
