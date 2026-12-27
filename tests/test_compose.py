@@ -60,7 +60,8 @@ def test_api_is_published_on_localhost_only(services):
 
 
 def test_long_running_services_restart_on_failure_only(services):
-    assert {services[name]["restart"] for name in WORKERS} == {"on-failure:5"}
+    # No retry count: a broker restart can outlast any small one and leave a worker down.
+    assert {services[name]["restart"] for name in WORKERS} == {"on-failure"}
 
 
 def test_services_wait_for_migrations(services):

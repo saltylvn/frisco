@@ -59,9 +59,11 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # on-failure does not bring services back after a Docker or Mac restart: fine for a local
-  # demo, run `docker compose up -d` again. Exit 1 (lost connection) comes back; exit 2 (bad
-  # setup) stops after 5 tries.
+  # on-failure has no retry count on purpose: after `docker compose restart rabbitmq` a worker
+  # exits several times while the broker starts, and a count would leave it down. A bad setup
+  # keeps retrying, slowly (Docker's delay grows to about a minute) and visibly in the logs.
+  # It does not bring services back after a Docker or Mac restart: fine for a local demo, run
+  # `docker compose up -d` again.
   api:
     image: frisco
     pull_policy: never # built by migrate
@@ -77,7 +79,7 @@ services:
     volumes:
       - audio:/data/audio
     depends_on: *after-migrate
-    restart: on-failure:5
+    restart: on-failure
 
   # At the daily model cap the scorer exits 0, so it stays stopped; after the cap resets run
   # `docker compose up -d scorer`. google-genai is not in the image: FRISCO_SCORER=gemini
@@ -93,7 +95,7 @@ services:
       FRISCO_DAILY_MODEL_CALLS: ${FRISCO_DAILY_MODEL_CALLS:?set FRISCO_DAILY_MODEL_CALLS}
       FRISCO_DAILY_MODEL_TOKENS: ${FRISCO_DAILY_MODEL_TOKENS:?set FRISCO_DAILY_MODEL_TOKENS}
     depends_on: *after-migrate
-    restart: on-failure:5
+    restart: on-failure
 
   # Built locally and never pushed: the image is not published until its licence review.
   transcriber:
@@ -109,7 +111,7 @@ services:
     volumes:
       - audio:/data/audio:ro
     depends_on: *after-migrate
-    restart: on-failure:5
+    restart: on-failure
 
 volumes:
   postgres-data:
