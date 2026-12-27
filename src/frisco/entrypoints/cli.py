@@ -6,6 +6,7 @@ import os
 import sys
 import uuid
 from collections.abc import Callable, Sequence
+from datetime import date
 from typing import TYPE_CHECKING
 
 from frisco.adapters import queue
@@ -19,6 +20,8 @@ if TYPE_CHECKING:
 Handler = Callable[[], int]
 STORAGE_ROOT_ENV = "FRISCO_STORAGE_ROOT"
 CONFIG_DIR_ENV = "FRISCO_CONFIG_DIR"
+SCORER_ENV = "FRISCO_SCORER"
+SCORERS = ("gemini", "rules")
 
 
 def _api() -> int:
@@ -98,9 +101,12 @@ def score_handler(
     caps: "Caps",
     competitors: "CompetitorConfig | None" = None,
     releases: "ReleaseConfig | None" = None,
+    call_date: date | None = None,
+    scorer_name: str = "model",
 ) -> queue.HandlerResult:
     """Run the score stage for one message and map its outcome for the queue: a cap hit
-    (DEFERRED) keeps the message queued; anything else is done. call_date stays out (GH-255)."""
+    (DEFERRED) keeps the message queued; anything else is done. `call_date` is the call's
+    stored date (None: stated dates stay blank); `scorer_name` says what `model` is."""
     from frisco.stages.score import Outcome, score_call
 
     outcome = score_call(
@@ -112,6 +118,8 @@ def score_handler(
         run_id=uuid.uuid4().hex,
         competitors=competitors,
         releases=releases,
+        call_date=call_date,
+        scorer_name=scorer_name,
     )
     return queue.HandlerResult.DEFERRED if outcome is Outcome.DEFERRED else queue.HandlerResult.DONE
 
@@ -134,6 +142,9 @@ def _score(max_messages: int | None) -> int:
     from frisco.domain import load_competitors, load_releases, load_rubric
     from frisco.stages.score import Caps
 
+    scorer = os.environ.get(SCORER_ENV, "gemini")
+    if scorer not in SCORERS:  # the value is not echoed: it may be a pasted secret
+        return _fail(f"{SCORER_ENV} must be one of: {', '.join(SCORERS)}")
     try:
         queue.rabbitmq_url()  # fail on missing settings before building anything
         database_url()
@@ -147,24 +158,34 @@ def _score(max_messages: int | None) -> int:
         releases = load_releases(config / "releases.toml")
     except (OSError, ValueError) as exc:
         return _fail(f"cannot load config from {config} ({type(exc).__name__})")
-    try:
-        model = GeminiScorer.from_env(os.environ, rubric, competitors)
-    except ModelConfigError as exc:
-        return _fail(str(exc))
-    except ImportError:
-        return _fail("the google-genai package is not installed")
-    fallback = RulesScorer(rubric, competitors=competitors)
+    gemini = None
+    if scorer == "gemini":
+        try:
+            gemini = GeminiScorer.from_env(os.environ, rubric, competitors)
+        except ModelConfigError as exc:
+            return _fail(str(exc))
+        except ImportError:
+            return _fail("the google-genai package is not installed")
+    # Only the frisco logger goes to INFO: library loggers can print URLs at that level.
+    logging.basicConfig(format="%(asctime)s %(name)s %(message)s")
+    logging.getLogger("frisco").setLevel(logging.INFO)
+    logging.getLogger("frisco.score").info("scorer: %s", scorer)
 
     def handler(call_id: str) -> queue.HandlerResult:
         with connect() as conn:
+            store = PostgresScoreStore(conn)
+            call_date = store.get_call_date(call_id)
+            rules = RulesScorer(rubric, call_date, competitors)
             return score_handler(
                 call_id,
-                store=PostgresScoreStore(conn),
-                model=model,
-                fallback=fallback,
+                store=store,
+                model=gemini or rules,
+                fallback=rules,
                 caps=caps,
                 competitors=competitors,
                 releases=releases,
+                call_date=call_date,
+                scorer_name="model" if gemini else "rules",
             )
 
     try:

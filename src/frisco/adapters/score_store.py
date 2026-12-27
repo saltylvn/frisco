@@ -1,5 +1,6 @@
 """Postgres implementation of the score stage's store: thin wrappers over the repository."""
 
+from datetime import date
 from typing import Any
 
 import psycopg
@@ -14,6 +15,9 @@ class PostgresScoreStore:
 
     def get_transcript(self, call_id: str) -> dict[str, Any] | None:
         return repo.get_transcript(self._conn, call_id)
+
+    def get_call_date(self, call_id: str) -> date | None:
+        return repo.get_call_date(self._conn, call_id)
 
     def usage_today(self) -> Usage:
         """Model calls and tokens since 00:00 UTC, read from the trace table."""

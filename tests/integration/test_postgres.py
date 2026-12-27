@@ -1,3 +1,6 @@
+from datetime import date
+from pathlib import Path
+
 import psycopg
 
 from frisco.adapters import repository as repo
@@ -86,4 +89,40 @@ def test_usage_today_counts_model_calls_and_tokens(conn):
     repo.record_trace(conn, run_id="r", step="score", status="ok", duration_ms=1, tokens=999)
     assert store.usage_today() == (2, 35)
     conn.execute("UPDATE trace SET created_at = now() - interval '2 days'")
+    assert store.usage_today() == (0, 0)
+
+
+def test_get_call_date_reads_the_calls_row(conn):
+    from frisco.adapters.score_store import PostgresScoreStore
+
+    repo.insert_call(conn, "dated", "calls/dated.wav")
+    repo.insert_call(conn, "undated", "calls/undated.wav")
+    conn.execute("UPDATE calls SET call_date = '2026-12-01' WHERE call_id = 'dated'")
+    store = PostgresScoreStore(conn)
+    assert store.get_call_date("dated") == date(2026, 12, 1)
+    assert store.get_call_date("undated") is None
+    assert store.get_call_date("missing") is None
+
+
+def test_a_rules_run_is_stored_as_rules_and_adds_no_model_usage(conn):
+    from frisco.adapters.model.rules import RulesScorer
+    from frisco.adapters.score_store import PostgresScoreStore
+    from frisco.domain import load_rubric
+    from frisco.stages.score import Caps, score_call
+
+    rubric = load_rubric(Path(__file__).parents[2] / "config" / "rubrics" / "meddicc.toml")
+    repo.insert_call(conn, "c3", "calls/c3.wav")
+    repo.insert_transcript(conn, "c3", {"segments": []})
+    store = PostgresScoreStore(conn)
+    rules = RulesScorer(rubric)
+    score_call(
+        "c3",
+        store=store,
+        model=rules,
+        fallback=rules,
+        caps=Caps(0, 0),
+        run_id="r3",
+        scorer_name="rules",
+    )
+    assert conn.execute("SELECT scorer FROM scores").fetchall() == [("rules",)]
     assert store.usage_today() == (0, 0)
