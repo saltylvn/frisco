@@ -1,4 +1,4 @@
-"""Postgres cache and wrapper. Failures are cached too. Logs never carry values."""
+"""Postgres cache and wrapper. Temporary failures are never stored. Logs never carry values."""
 
 import logging
 from collections.abc import Callable, Mapping
@@ -8,7 +8,7 @@ from typing import Protocol
 import psycopg
 from psycopg.types.json import Jsonb
 
-from frisco.adapters.enrichment import EnrichmentPort
+from frisco.adapters.enrichment import TEMPORARY_REASONS, EnrichmentPort
 from frisco.domain.enrichment import CompanyRef, EnrichmentResult, is_fresh
 
 log = logging.getLogger(__name__)
@@ -83,6 +83,9 @@ class CachedEnrichment:
             return cached
         self._log(ref, "miss" if cached is None else "stale")
         result = self._inner.enrich(ref)
+        if any(f.reason in TEMPORARY_REASONS for f in result.fields):
+            self._log(ref, "unavailable")
+            return result if cached is None else cached  # its fetched_at shows its age
         self._store.put(result)
         return result
 
