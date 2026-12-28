@@ -4,6 +4,12 @@ from typing import Protocol, runtime_checkable
 
 from frisco.domain.enrichment import CompanyRef, EnrichmentResult
 
+# Reason codes for a source that could not answer. The cache never stores these.
+TEMPORARY_REASONS = frozenset(
+    {"source_unavailable", "rate_limited", "user_agent_missing"}
+    | {"response_too_large", "malformed_response"}
+)
+
 
 @runtime_checkable
 class EnrichmentPort(Protocol):

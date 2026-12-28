@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from frisco.adapters.enrichment import EnrichmentPort
+from frisco.adapters.enrichment import TEMPORARY_REASONS, EnrichmentPort
 from frisco.adapters.enrichment.cache import MAX_AGE_ENV, CachedEnrichment, max_age_from_env
 from frisco.adapters.enrichment.fake import InMemoryEnrichment
 from frisco.domain.enrichment import CompanyRef
@@ -57,11 +57,30 @@ def test_a_fresh_entry_does_not_call_the_inner_port_and_a_stale_one_does():
     assert inner.calls == [REF, REF]
 
 
-def test_a_failed_source_is_stored_empty_with_its_reason():
-    _, inner, store, cached = _setup(failures={"c1": "source_unavailable"})
+@pytest.mark.parametrize("reason", ["not_found", "ambiguous"])
+def test_a_real_empty_answer_is_stored_with_its_reason(reason):
+    _, inner, store, cached = _setup(failures={"c1": reason})
     cached.enrich(REF)
     stored = store.get("c1", inner.source)
-    assert {(f.value, f.reason) for f in stored.fields} == {(None, "source_unavailable")}
+    assert {(f.value, f.reason) for f in stored.fields} == {(None, reason)}
+
+
+@pytest.mark.parametrize("reason", sorted(TEMPORARY_REASONS))
+def test_an_outage_keeps_the_good_data_and_the_next_call_tries_again(reason):
+    failures = {"other": reason}
+    clock, inner, store, cached = _setup(records={"c1": {"employee_count": 1}}, failures=failures)
+    good = cached.enrich(REF)
+    clock.now += timedelta(days=31)
+    failures["c1"] = reason
+    assert cached.enrich(REF) == good == cached.enrich(REF)
+    assert store.get("c1", inner.source) == good
+    assert len(inner.calls) == 3
+
+
+def test_an_outage_with_nothing_saved_stores_no_row():
+    _, inner, store, cached = _setup(failures={"c1": "source_unavailable"})
+    assert {f.reason for f in cached.enrich(REF).fields} == {"source_unavailable"}
+    assert store.rows == {}
 
 
 def test_logs_carry_ids_sources_and_outcomes_but_no_values(caplog):
