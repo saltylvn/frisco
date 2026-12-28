@@ -1,4 +1,4 @@
-"""The Wikidata adapter. Every response is hand-built, not recorded. No sockets."""
+"""The Wikidata adapter. Every SPARQL JSON response is hand-built, not recorded. No sockets."""
 
 import io
 import json
@@ -29,7 +29,6 @@ def _row(field=None, value=None, item=ITEM, kind="literal"):
 
 
 def _reply(*rows, status=200, headers=None, body=None):
-    """application/sparql-results+json shape: hand-built, not recorded."""
     doc = {"head": {"vars": ["item", "field", "value"]}, "results": {"bindings": list(rows)}}
     return status, json.dumps(doc).encode() if body is None else body, headers or {}
 

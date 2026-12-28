@@ -1,16 +1,8 @@
 """Company fields from the Wikidata Query Service, matched on the SEC CIK only (P5531).
 
 Fetched text is untrusted: only allow-listed fields are kept, and nothing fetched is logged.
-
-Query limits, quoted from
-https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual ("Query limits"):
-  "One client (user agent + IP) is allowed 60 seconds of processing time each 60 seconds"
-  "One client is allowed 30 error queries per minute"
-  "Clients exceeding the limits above are throttled with HTTP code 429. Use Retry-After
-  header to see when the request can be repeated."
-  "access to the service is limited to 5 parallel queries per IP"
-The query runtime limit is 60 seconds. So calls are sequential and MIN_INTERVAL_SECONDS
-apart, which is at most 30 a minute even if every one fails. The limit is per instance.
+Calls are sequential and spaced, per instance, to stay within the "Query limits" at
+https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual
 """
 
 import http.client
@@ -39,7 +31,8 @@ MIN_INTERVAL_SECONDS = 2
 MAX_ATTEMPTS = 3
 MAX_RETRY_AFTER_SECONDS = 120
 
-# P856 website, P159 headquarters, P1128 employees: not checked against live Wikidata.
+# P856 website, P159 headquarters, P1128 employees: checked on their property pages 2026-12-28.
+# `wdt:` returns best-rank values only, so several values left after that are ambiguous.
 _QUERY = """SELECT DISTINCT ?item ?field ?value WHERE {{
   VALUES ?cik {{ {ciks} }}
   ?item wdt:P5531 ?cik .
@@ -58,8 +51,6 @@ class _Term(BaseModel):
 
 
 class _Response(BaseModel):
-    """application/sparql-results+json."""
-
     head: dict[str, list[str]]
     results: dict[str, list[dict[str, _Term]]]
 
@@ -117,9 +108,7 @@ class WikidataEnrichment:
             for name in COMPANY_FIELDS & found.keys():
                 if len(found[name]) > 1:
                     reasons[name] = "ambiguous"
-                    continue
-                value = _clean(name, *found[name].values())
-                if value is None:
+                elif (value := _clean(name, *found[name].values())) is None:
                     reasons[name] = "invalid_value"
                 else:
                     values[name] = value
